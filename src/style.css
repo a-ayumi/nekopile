@@ -39,6 +39,48 @@ html, body {
   user-select: none;
 }
 
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.paper-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.055;
+  filter: url(#paper-grain);
+  background: #807568;
+  mix-blend-mode: multiply;
+}
+
+.hand-icon {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.hud-svg-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .app-shell {
   max-width: 1120px;
   margin: 0 auto;

@@ -8,6 +8,14 @@ import {
   type TraitId,
 } from './data/cats'
 import {
+  DISCIPLINE_ICON_MAP,
+  TAG_ICON_MAP,
+  TRAINER_ICON_MAP,
+  TRAIT_ICON_MAP,
+  makeIcon,
+  type IconName,
+} from './data/icons'
+import {
   PALETTES,
   PALETTE_ORDER,
   applyPaletteToDom,
@@ -39,6 +47,19 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+function titleWithIcon(
+  tag: 'h2' | 'div' | 'span',
+  className: string,
+  icon: IconName,
+  text: string,
+  size = 20
+): HTMLElement {
+  const node = el(tag, `${className} title-with-icon`)
+  node.appendChild(makeIcon(icon, size))
+  node.appendChild(document.createTextNode(text))
+  return node
+}
+
 function getEl<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
   if (!node) throw new Error(`Missing element #${id}`)
@@ -46,6 +67,9 @@ function getEl<T extends HTMLElement>(id: string): T {
 }
 
 // DOM refs
+const brandBadge = getEl<HTMLSpanElement>('brand-badge')
+const walletIcon = getEl<HTMLSpanElement>('wallet-icon')
+const fishIcon = getEl<HTMLSpanElement>('fish-icon')
 const moneyVal = getEl<HTMLSpanElement>('money-val')
 const fishVal = getEl<HTMLSpanElement>('fish-val')
 const fishGoalEl = getEl<HTMLSpanElement>('fish-goal')
@@ -69,13 +93,26 @@ const btnMute = getEl<HTMLButtonElement>('btn-mute')
 const btnRestart = getEl<HTMLButtonElement>('btn-restart')
 const btnDeckView = getEl<HTMLButtonElement>('btn-deck-view')
 
+// Mount static hand-drawn SVG icons
+brandBadge.replaceChildren(makeIcon('paw', 22))
+walletIcon.replaceChildren(makeIcon('coin', 24))
+fishIcon.replaceChildren(makeIcon('fish', 24))
+btnGlossary.replaceChildren(makeIcon('book', 16), document.createTextNode('図鑑'))
+btnRestart.replaceChildren(makeIcon('restart', 16))
+btnDeckView.replaceChildren(makeIcon('cards', 16), document.createTextNode('デッキを見る'))
+
+function syncMuteIcon(): void {
+  btnMute.replaceChildren(makeIcon(sfx.muted ? 'soundOff' : 'soundOn', 16))
+}
+syncMuteIcon()
+
 // Palette state
 let currentPaletteId: PaletteId = 'sunny'
 try {
   const saved = localStorage.getItem('nekopile_palette') as PaletteId | null
   if (saved && saved in PALETTES) currentPaletteId = saved
 } catch {
-  // ignore storage errors
+  // ignore
 }
 
 function getPalette(): Palette {
@@ -147,8 +184,6 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
     div.appendChild(c)
     div.appendChild(el('div', 'card-name', breed.name))
     div.title = `${breed.name} (${breed.label}) — 合体おさかな ${breed.fish * 2} / ${breed.blurb}`
-
-    // Draw portrait on next microtask once mounted or directly with default size
     requestAnimationFrame(() => drawCatPortrait(c, rank, card.traits, getPalette()))
   } else if (card.kind === 'hairball') {
     div.appendChild(el('span', 'card-rank-badge', '×'))
@@ -158,9 +193,12 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
     div.title = '合体できないお邪魔毛玉（めがね猫タグがあれば2と合体可）'
     requestAnimationFrame(() => drawCatPortrait(c, -1, [], getPalette()))
   } else {
-    const tr = TRAINERS[card.trainerId ?? 'shop']
+    const tid = card.trainerId ?? 'shop'
+    const tr = TRAINERS[tid]
     div.appendChild(el('span', 'card-rank-badge', '★'))
-    div.appendChild(el('div', 'card-trainer-icon', tr.icon))
+    const iconBox = el('div', 'card-trainer-icon')
+    iconBox.appendChild(makeIcon(TRAINER_ICON_MAP[tid] ?? 'shop', 36))
+    div.appendChild(iconBox)
     div.appendChild(el('div', 'card-name', tr.name))
     div.title = `${tr.name}: ${tr.desc}`
   }
@@ -169,7 +207,9 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
     const tray = el('div', 'card-traits')
     for (const tid of card.traits) {
       const spec = TRAITS[tid]
-      const pill = el('span', `trait-pill ${spec.kind}`, `${spec.icon}${spec.short}`)
+      const pill = el('span', `trait-pill ${spec.kind} title-with-icon`)
+      pill.appendChild(makeIcon(TRAIT_ICON_MAP[tid] ?? 'star', 11))
+      pill.appendChild(document.createTextNode(spec.short))
       pill.title = `${spec.name}: ${spec.desc}`
       tray.appendChild(pill)
     }
@@ -185,8 +225,7 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
 function clientToYardX(clientX: number): number | null {
   const rect = yardCanvas.getBoundingClientRect()
   if (rect.width <= 0) return null
-  const rel = (clientX - rect.left) / rect.width
-  return rel * YARD_W
+  return ((clientX - rect.left) / rect.width) * YARD_W
 }
 
 function isOverYard(clientX: number, clientY: number): boolean {
@@ -211,7 +250,7 @@ function setPreviewFromCard(card: Card, yardX: number): void {
   } else {
     dragPreview.rank = -2
     dragPreview.traits = []
-    dragPreview.icon = TRAINERS[card.trainerId ?? 'shop'].icon
+    dragPreview.label = TRAINERS[card.trainerId ?? 'shop'].name.slice(0, 4)
   }
 }
 
@@ -269,7 +308,6 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
         engine.playCard(cardToPlay.uid, yx)
       }
     } else {
-      // Tap / click behavior
       if (cardToPlay.kind === 'trainer') {
         selectedCardUid = null
         engine.playCard(cardToPlay.uid, YARD_W / 2)
@@ -285,7 +323,6 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
   window.addEventListener('pointercancel', onUp)
 }
 
-// Click/tap directly on Yard when a card is selected
 yardCanvas.addEventListener('pointermove', (e) => {
   if (draggingCard || !selectedCardUid || engine.modal.type !== 'none') return
   const card = engine.hand.find((c) => c.uid === selectedCardUid)
@@ -310,10 +347,9 @@ yardCanvas.addEventListener('pointerdown', (e) => {
   engine.playCard(card.uid, yx)
 })
 
-// Topbar buttons
 btnMute.addEventListener('click', () => {
   sfx.muted = !sfx.muted
-  btnMute.textContent = sfx.muted ? '🔇' : '🔊'
+  syncMuteIcon()
 })
 
 btnRestart.addEventListener('click', () => {
@@ -339,7 +375,6 @@ modalBackdrop.addEventListener('click', (e) => {
   }
 })
 
-// UI Sync
 function syncUI(): void {
   const snap = engine.snapshot()
 
@@ -352,19 +387,17 @@ function syncUI(): void {
   handsBadge.textContent = `のこり ${snap.handsLeft} ハンド`
   handsBadge.classList.toggle('urgent', snap.handsLeft <= 1)
 
-  // Evolution strip
   evoStrip.replaceChildren()
   for (const b of CAT_BREEDS) {
     const chip = el(
       'span',
       `evo-chip${b.rank <= snap.highestRank ? ' seen' : ''}${b.rank === snap.highestRank ? ' top' : ''}`,
-      `${b.label}`
+      b.label
     )
     chip.title = `${b.label}: ${b.name}（おさかな ${b.fish * 2}）`
     evoStrip.appendChild(chip)
   }
 
-  // Hand
   if (selectedCardUid && !snap.hand.some((c) => c.uid === selectedCardUid)) {
     selectedCardUid = null
   }
@@ -377,12 +410,10 @@ function syncUI(): void {
     handCardsEl.appendChild(createCardElement(card, true))
   }
 
-  // Deck counters
   drawCountEl.textContent = `${snap.drawCount}`
   discardCountEl.textContent = `${snap.discardCount}`
   deckCountEl.textContent = `${snap.deckSize}`
 
-  // Collar tags
   tagCountEl.textContent = `${snap.tags.length} / ${MAX_TAGS}`
   collarSlotsEl.replaceChildren()
   for (let i = 0; i < MAX_TAGS; i++) {
@@ -392,7 +423,7 @@ function syncUI(): void {
       const refund = Math.max(2, Math.floor(spec.cost / 2))
       const slot = el('div', 'collar-slot filled')
       slot.title = `${spec.name}: ${spec.desc}（クリックで $${refund} で売却）`
-      slot.appendChild(el('span', 'tag-ico', spec.icon))
+      slot.appendChild(makeIcon(TAG_ICON_MAP[tagId] ?? 'bell', 24))
       const meta = el('div', 'tag-meta')
       meta.appendChild(el('div', 'tag-title', spec.name))
       meta.appendChild(el('div', 'tag-desc', spec.desc))
@@ -433,7 +464,7 @@ function renderModal(modal: ModalState): void {
 
   if (modal.type === 'shop') {
     const offer = modal.offer
-    modalPanel.appendChild(el('h2', 'modal-title', '🏪 ねこショップ'))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'shop', 'ねこショップ', 26))
     modalPanel.appendChild(
       el('p', 'modal-sub', `所持金: $${engine.money} — 新しい猫や首輪チャームでデッキを強化しよう！`)
     )
@@ -461,7 +492,7 @@ function renderModal(modal: ModalState): void {
     offer.tags.forEach((item, idx) => {
       const spec = TAGS[item.tagId]
       const box = el('div', `offer-item${item.sold ? ' sold' : ''}`)
-      box.appendChild(el('div', 'tag-ico', spec.icon))
+      box.appendChild(makeIcon(TAG_ICON_MAP[item.tagId] ?? 'bell', 28))
       box.appendChild(el('div', 'tag-title', spec.name))
       box.appendChild(el('div', 'tag-desc', spec.desc))
       const btn = el(
@@ -480,7 +511,15 @@ function renderModal(modal: ModalState): void {
     modalPanel.appendChild(el('div', 'modal-section-title', 'トレーナーカード'))
     const trBox = el('div', `offer-item${offer.trainer.sold ? ' sold' : ''}`)
     const trSpec = TRAINERS[offer.trainer.trainerId]
-    trBox.appendChild(el('div', 'tag-title', `${trSpec.icon} ${trSpec.name}`))
+    trBox.appendChild(
+      titleWithIcon(
+        'div',
+        'tag-title',
+        TRAINER_ICON_MAP[offer.trainer.trainerId] ?? 'bell',
+        trSpec.name,
+        20
+      )
+    )
     trBox.appendChild(el('div', 'tag-desc', trSpec.desc))
     const trBtn = el(
       'button',
@@ -494,8 +533,9 @@ function renderModal(modal: ModalState): void {
     modalPanel.appendChild(trBox)
 
     const footer = el('div', 'modal-footer')
-    const rerollBtn = el('button', 'sticker-btn', `🎲 品揃え更新 $${offer.rerollCost}`)
+    const rerollBtn = el('button', 'sticker-btn icon-btn')
     rerollBtn.type = 'button'
+    rerollBtn.append(makeIcon('dice', 16), document.createTextNode(`品揃え更新 $${offer.rerollCost}`))
     rerollBtn.disabled = engine.money < offer.rerollCost
     rerollBtn.addEventListener('click', () => engine.rerollShop())
     const closeBtn = el('button', 'sticker-btn primary', 'お店を出る')
@@ -505,7 +545,7 @@ function renderModal(modal: ModalState): void {
     modalPanel.appendChild(footer)
   } else if (modal.type === 'wash') {
     const offer = modal.offer
-    modalPanel.appendChild(el('h2', 'modal-title', '🫧 トリミング（目標達成！）'))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'wash', 'トリミング（目標達成！）', 26))
     modalPanel.appendChild(
       el('p', 'modal-sub', 'デッキから選ばれた 3 匹に、好きなケアを 1 つ選んであげよう！')
     )
@@ -524,7 +564,9 @@ function renderModal(modal: ModalState): void {
     for (const trId of offer.traitChoices) {
       const spec = TRAITS[trId]
       const box = el('div', 'offer-item')
-      box.appendChild(el('div', 'tag-title', `${spec.icon} 「${spec.name}」をつける`))
+      box.appendChild(
+        titleWithIcon('div', 'tag-title', TRAIT_ICON_MAP[trId] ?? 'star', `「${spec.name}」をつける`, 18)
+      )
       box.appendChild(el('div', 'tag-desc', spec.desc))
       const btn = el('button', 'sticker-btn good', 'これに決定')
       btn.type = 'button'
@@ -534,7 +576,7 @@ function renderModal(modal: ModalState): void {
     }
 
     const ribbonBox = el('div', 'offer-item')
-    ribbonBox.appendChild(el('div', 'tag-title', '🎀 リボン（ランク+1）'))
+    ribbonBox.appendChild(titleWithIcon('div', 'tag-title', 'ribbon', 'リボン（ランク+1）', 18))
     ribbonBox.appendChild(el('div', 'tag-desc', '3匹すべてを永久に 1 サイズ大きく昇格！'))
     const ribbonBtn = el('button', 'sticker-btn primary', '昇格する')
     ribbonBtn.type = 'button'
@@ -543,7 +585,7 @@ function renderModal(modal: ModalState): void {
     actions.appendChild(ribbonBox)
 
     const snipBox = el('div', 'offer-item')
-    snipBox.appendChild(el('div', 'tag-title', '✂️ ハサミ（デッキ圧縮）'))
+    snipBox.appendChild(titleWithIcon('div', 'tag-title', 'scissors', 'ハサミ（デッキ圧縮）', 18))
     snipBox.appendChild(el('div', 'tag-desc', '3匹をデッキから外し、強い猫を引きやすくする。'))
     const snipBtn = el('button', 'sticker-btn', '圧縮する')
     snipBtn.type = 'button'
@@ -552,7 +594,7 @@ function renderModal(modal: ModalState): void {
     actions.appendChild(snipBox)
 
     const soapBox = el('div', 'offer-item')
-    soapBox.appendChild(el('div', 'tag-title', '🧼 シャンプー（浄化）'))
+    soapBox.appendChild(titleWithIcon('div', 'tag-title', 'soap', 'シャンプー（浄化）', 18))
     soapBox.appendChild(el('div', 'tag-desc', '3匹についている悪い特性をすべて洗い流す！'))
     const soapBtn = el('button', 'sticker-btn', '洗う')
     soapBtn.type = 'button'
@@ -562,7 +604,7 @@ function renderModal(modal: ModalState): void {
 
     modalPanel.appendChild(actions)
   } else if (modal.type === 'discipline') {
-    modalPanel.appendChild(el('h2', 'modal-title', '😿 いたずらペナルティ'))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'warn', 'いたずらペナルティ', 26))
     modalPanel.appendChild(
       el('p', 'modal-sub', 'ハンド内におさかな目標へ届きませんでした… 2択から1つ受け入れてください。')
     )
@@ -570,7 +612,7 @@ function renderModal(modal: ModalState): void {
     for (const id of modal.choices) {
       const spec = DISCIPLINES[id]
       const box = el('div', 'offer-item')
-      box.appendChild(el('div', 'tag-ico', spec.icon))
+      box.appendChild(makeIcon(DISCIPLINE_ICON_MAP[id] ?? 'warn', 28))
       box.appendChild(el('div', 'tag-title', spec.name))
       box.appendChild(el('div', 'tag-desc', spec.desc))
       const btn = el('button', 'sticker-btn primary', 'これを受ける')
@@ -581,7 +623,7 @@ function renderModal(modal: ModalState): void {
     }
     modalPanel.appendChild(grid)
   } else if (modal.type === 'victory') {
-    modalPanel.appendChild(el('h2', 'modal-title', '👑 おおねこ様 降臨！クリア！'))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'crown', 'おおねこ様 降臨！クリア！', 26))
     modalPanel.appendChild(
       el(
         'p',
@@ -590,7 +632,7 @@ function renderModal(modal: ModalState): void {
       )
     )
     const footer = el('div', 'modal-footer')
-    const endlessBtn = el('button', 'sticker-btn good', '🌈 エンドレスで続ける')
+    const endlessBtn = el('button', 'sticker-btn good', 'エンドレスで続ける')
     endlessBtn.type = 'button'
     endlessBtn.addEventListener('click', () => engine.continueEndless())
     const againBtn = el('button', 'sticker-btn primary', 'もう一回あそぶ')
@@ -599,7 +641,7 @@ function renderModal(modal: ModalState): void {
     footer.append(endlessBtn, againBtn)
     modalPanel.appendChild(footer)
   } else if (modal.type === 'gameover') {
-    modalPanel.appendChild(el('h2', 'modal-title', '📦 庭がいっぱいになっちゃった！'))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'box', '庭がいっぱいになっちゃった！', 26))
     modalPanel.appendChild(
       el(
         'p',
@@ -618,7 +660,7 @@ function renderModal(modal: ModalState): void {
 
 function renderGlossaryModal(): void {
   modalPanel.replaceChildren()
-  modalPanel.appendChild(el('h2', 'modal-title', '📖 ねこ図鑑 ＆ 遊び方'))
+  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'book', 'ねこ図鑑 ＆ 遊び方', 26))
   modalPanel.appendChild(
     el(
       'p',
@@ -634,7 +676,7 @@ function renderGlossaryModal(): void {
     const c = el('canvas', 'card-portrait')
     item.appendChild(c)
     item.appendChild(el('div', 'tag-title', `${b.label}・${b.name}`))
-    item.appendChild(el('div', 'tag-desc', `🐟${b.fish * 2} / ${b.blurb}`))
+    item.appendChild(el('div', 'tag-desc', `おさかな ${b.fish * 2} / ${b.blurb}`))
     grid.appendChild(item)
     requestAnimationFrame(() => drawCatPortrait(c, b.rank, [], getPalette()))
   }
@@ -644,7 +686,10 @@ function renderGlossaryModal(): void {
   const tGrid = el('div', 'glossary-grid')
   for (const t of Object.values(TRAITS)) {
     const item = el('div', 'offer-item')
-    item.appendChild(el('span', `trait-pill ${t.kind}`, `${t.icon} ${t.name}`))
+    const pill = el('span', `trait-pill ${t.kind} title-with-icon`)
+    pill.appendChild(makeIcon(TRAIT_ICON_MAP[t.id] ?? 'star', 12))
+    pill.appendChild(document.createTextNode(t.name))
+    item.appendChild(pill)
     item.appendChild(el('div', 'tag-desc', t.desc))
     tGrid.appendChild(item)
   }
@@ -664,7 +709,7 @@ function renderGlossaryModal(): void {
 function renderDeckModal(): void {
   modalPanel.replaceChildren()
   const all = engine.getAllDeckCards()
-  modalPanel.appendChild(el('h2', 'modal-title', `🃏 現在のデッキ（${all.length} 枚）`))
+  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'cards', `現在のデッキ（${all.length} 枚）`, 26))
   modalPanel.appendChild(
     el('p', 'modal-sub', `手札 ${engine.hand.length} / 山札 ${engine.drawPile.length} / 捨て札 ${engine.discardPile.length}`)
   )
@@ -687,7 +732,6 @@ function renderDeckModal(): void {
   modalPanel.appendChild(footer)
 }
 
-// Animation Loop
 let lastTs = performance.now()
 function loop(ts: number): void {
   const dt = Math.min(0.05, (ts - lastTs) / 1000)
@@ -697,13 +741,11 @@ function loop(ts: number): void {
   requestAnimationFrame(loop)
 }
 
-// Init
 applyPaletteToDom(getPalette())
 renderPaletteDots()
 syncUI()
 requestAnimationFrame(loop)
 
-// Debug hook
 ;(window as unknown as { __nekopile: unknown }).__nekopile = {
   engine,
   state: () => engine.snapshot(),

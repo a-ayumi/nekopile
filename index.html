@@ -6,11 +6,20 @@
     <title>NEKOPILE — ねこ合体デッキビルダー</title>
   </head>
   <body>
+    <!-- Subtle paper grain SVG filter -->
+    <svg class="svg-defs" aria-hidden="true" width="0" height="0">
+      <filter id="paper-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+    </svg>
+    <div class="paper-overlay" aria-hidden="true"></div>
+
     <div id="app" class="app-shell">
       <!-- Top Bar -->
       <header class="topbar">
         <div class="brand">
-          <span class="brand-badge">🐾</span>
+          <span id="brand-badge" class="brand-badge"></span>
           <div>
             <h1 class="brand-title">NEKOPILE</h1>
             <p class="brand-sub">めざせ！おおねこ様 (K)</p>
@@ -18,9 +27,9 @@
         </div>
         <div class="topbar-actions">
           <div id="palette-switcher" class="palette-dots" aria-label="カラーパレット"></div>
-          <button id="btn-glossary" class="sticker-btn small" type="button" title="猫図鑑・遊び方">📖 図鑑</button>
-          <button id="btn-mute" class="sticker-btn small" type="button" title="効果音切替">🔊</button>
-          <button id="btn-restart" class="sticker-btn small" type="button" title="最初から">↻</button>
+          <button id="btn-glossary" class="sticker-btn small icon-btn" type="button" title="猫図鑑・遊び方"></button>
+          <button id="btn-mute" class="sticker-btn small icon-btn" type="button" title="効果音切替"></button>
+          <button id="btn-restart" class="sticker-btn small icon-btn" type="button" title="最初から"></button>
         </div>
       </header>
 
@@ -31,7 +40,7 @@
           <section class="sticker-card wallet-card">
             <div class="card-kicker">おさいふ</div>
             <div class="wallet-row">
-              <span class="wallet-icon">🪙</span>
+              <span id="wallet-icon" class="hud-svg-icon"></span>
               <span id="money-val" class="big-num">$12</span>
             </div>
             <div class="mini-note">合体で +$1（ショップで買い物）</div>
@@ -43,7 +52,7 @@
               <span id="hands-badge" class="hands-pill">のこり 5 ハンド</span>
             </div>
             <div class="fish-row">
-              <span class="fish-icon">🐟</span>
+              <span id="fish-icon" class="hud-svg-icon"></span>
               <span id="fish-val" class="big-num">0</span>
               <span class="fish-sep">/</span>
               <span id="fish-goal" class="goal-num">300</span>
@@ -92,7 +101,7 @@
                 <strong id="deck-count">12</strong>
               </div>
             </div>
-            <button id="btn-deck-view" class="sticker-btn full" type="button">🃏 デッキを見る</button>
+            <button id="btn-deck-view" class="sticker-btn full icon-btn" type="button"></button>
           </section>
 
           <section class="sticker-card collar-card">
