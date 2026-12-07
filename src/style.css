@@ -1,20 +1,20 @@
 :root {
-  --bg: #f5ecd7;
-  --bg-pattern: #eadcb8;
-  --panel: #fff9eb;
-  --yard-bg: #73c686;
-  --yard-inner: #fffbf0;
-  --ink: #241c24;
-  --muted: #6e6268;
-  --accent: #ff6b57;
-  --accent2: #4ea8de;
-  --accent3: #ffd166;
-  --gold: #f4b41a;
-  --fish: #38a3d1;
-  --danger: #e84855;
-  --good: #2fa866;
-  --bad: #d94f70;
-  --card-bg: #fffdf7;
+  --bg: #e6d7bd;
+  --bg-pattern: #d6c3a3;
+  --panel: #f7f0df;
+  --yard-bg: #2e9e6e;
+  --yard-inner: #fbf6e9;
+  --ink: #1e2e52;
+  --muted: #5f687a;
+  --accent: #eb4d3d;
+  --accent2: #3f76d6;
+  --accent3: #f5be2e;
+  --gold: #f0ad1a;
+  --fish: #3a78c9;
+  --danger: #e03e36;
+  --good: #289465;
+  --bad: #d94862;
+  --card-bg: #fcf8ee;
   --font: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'Nunito', 'Segoe UI', sans-serif;
 }
 

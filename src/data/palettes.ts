@@ -2,24 +2,24 @@ export type PaletteId = 'sunny' | 'berry' | 'matcha' | 'midnight'
 
 export interface CatColorPair {
   base: string
-  shade: string // Hue-shifted shading (never muddy black)
-  accent: string
+  shade: string // Risograph overprint / hue-shifted shadow
+  accent: string // Spot ink accent
 }
 
 export interface Palette {
   id: PaletteId
   name: string
   swatch: string
-  bg: string // Richer outer table/mat color (60%)
-  bgPattern: string
-  panel: string // Warm paper card (30%)
-  yardBg: string // Yard outer frame
-  yardInner: string // Bright high-contrast play pit
-  ink: string // Tinted deep ink (never harsh #000)
+  bg: string // Uncoated craft/colored paper backdrop
+  bgPattern: string // Subtle halftone/dot paper pattern
+  panel: string // Warm uncoated cream stock (never sterile #fff)
+  yardBg: string // Spot-ink frame
+  yardInner: string // Bright warm sketchbook paper
+  ink: string // Risograph key ink (Federal Blue, Hunter Green, Indigo, Cream)
   muted: string
-  accent: string // Primary pop accent (10%)
-  accent2: string
-  accent3: string
+  accent: string // Primary spot ink
+  accent2: string // Secondary spot ink
+  accent3: string // Highlight spot ink
   gold: string
   fish: string
   danger: string
@@ -30,148 +30,156 @@ export interface Palette {
 }
 
 export const PALETTES: Record<PaletteId, Palette> = {
+  // 1. Risograph Classic: Federal Blue ink + Sunflower + Bright Red + Mint on Cream Paper
   sunny: {
     id: 'sunny',
-    name: 'ひなたの庭',
-    swatch: '#57b878',
-    bg: '#e5d4b3',
-    bgPattern: '#d7c29b',
-    panel: '#fff8e8',
-    yardBg: '#57b878',
-    yardInner: '#fffdf4',
-    ink: '#291d28',
-    muted: '#6e5c66',
-    accent: '#ff5d4d',
-    accent2: '#3f9fd6',
-    accent3: '#ffd24c',
-    gold: '#f5b016',
-    fish: '#2e9cca',
-    danger: '#e63e51',
-    good: '#299c5e',
-    bad: '#d1436a',
-    cardBg: '#fffef9',
+    name: 'リソ・ひなた絵本',
+    swatch: '#eb4d3d',
+    bg: '#e6d7bd', // Warm craft mat
+    bgPattern: '#d6c3a3',
+    panel: '#f7f0df', // Uncoated cream stock
+    yardBg: '#2e9e6e', // Riso Mint-Green frame
+    yardInner: '#fbf6e9', // Warm off-white paper
+    ink: '#1e2e52', // Riso Federal Blue key ink!
+    muted: '#5f687a',
+    accent: '#eb4d3d', // Riso Bright Red / Vermilion
+    accent2: '#3f76d6', // Riso Cornflower Blue
+    accent3: '#f5be2e', // Riso Sunflower Yellow
+    gold: '#f0ad1a',
+    fish: '#3a78c9',
+    danger: '#e03e36',
+    good: '#289465',
+    bad: '#d94862',
+    cardBg: '#fcf8ee',
+    // All 13 cats strictly harmonized from Riso Sunflower, Vermilion, Mint, Cornflower, Warm Cream & Federal Blue
     catColors: [
-      { base: '#ffe29a', shade: '#f2b866', accent: '#ff96a8' }, // A まめねこ
-      { base: '#f7f3eb', shade: '#d9cfc5', accent: '#352b3d' }, // 2 くつした
-      { base: '#ff9f4a', shade: '#e06d3b', accent: '#c94c24' }, // 3 ちゃとら
-      { base: '#fff3dc', shade: '#e8d2b5', accent: '#ff7b3b' }, // 4 みけ
-      { base: '#ffd452', shade: '#eb9f34', accent: '#d97229' }, // 5 ながねこ
-      { base: '#adc5db', shade: '#7c94b5', accent: '#4f6482' }, // 6 さばとら
-      { base: '#eadcfc', shade: '#c2a6e6', accent: '#ff5d73' }, // 7 ぺるしゃ
-      { base: '#e5af8e', shade: '#c47f66', accent: '#9e5a49' }, // 8 すこてぃ
-      { base: '#f5e4c8', shade: '#d4b896', accent: '#5e3d31' }, // 9 しゃむ
-      { base: '#c9654b', shade: '#993b3b', accent: '#fff4de' }, // 10 ぼすねこ
-      { base: '#ffdb4d', shade: '#e8a21e', accent: '#e63946' }, // J まねきねこ
-      { base: '#b180f0', shade: '#8050c9', accent: '#ffd24c' }, // Q おうさまねこ
-      { base: '#ff8ec7', shade: '#de5b9d', accent: '#ffd24c' }, // K おおねこ様
+      { base: '#fae09e', shade: '#ebb457', accent: '#eb4d3d' }, // A まめねこ (Light Sunflower)
+      { base: '#f5efe1', shade: '#d4cab8', accent: '#1e2e52' }, // 2 くつした (Cream + Federal Blue)
+      { base: '#f79a52', shade: '#db633b', accent: '#c93c2b' }, // 3 ちゃとら (Fluoro Orange)
+      { base: '#f7eedc', shade: '#dfc9ae', accent: '#eb5e38' }, // 4 みけ (Cream + Vermilion + Blue)
+      { base: '#f7ca48', shade: '#de9528', accent: '#cf532d' }, // 5 ながねこ (Sunflower)
+      { base: '#9bbbe3', shade: '#658ac4', accent: '#2b477d' }, // 6 さばとら (Cornflower tint)
+      { base: '#e5d4eb', shade: '#b898cc', accent: '#eb4d3d' }, // 7 ぺるしゃ (Orchid tint)
+      { base: '#e6ae8c', shade: '#c4795c', accent: '#944a38' }, // 8 すこてぃ (Warm Terracotta tint)
+      { base: '#efe0c6', shade: '#ccb08d', accent: '#4a3530' }, // 9 しゃむ (Biscuit + Espresso)
+      { base: '#d95d4a', shade: '#a63638', accent: '#f7f0df' }, // 10 ぼすねこ (Vermilion Red)
+      { base: '#f7cf45', shade: '#de961b', accent: '#eb4d3d' }, // J まねきねこ (Gold Sunflower)
+      { base: '#9e84d6', shade: '#6d54ab', accent: '#f5be2e' }, // Q おうさまねこ (Riso Violet)
+      { base: '#f78bb2', shade: '#d94c82', accent: '#f5be2e' }, // K おおねこ様 (Riso Rose Pink)
     ],
   },
+
+  // 2. Risograph ZINE: Deep Indigo ink + Fluoro Pink + Aqua + Yellow on Warm White
   berry: {
     id: 'berry',
-    name: 'ベリーソーダ',
-    swatch: '#ef4f82',
-    bg: '#f2c8db',
-    bgPattern: '#e6b2ca',
-    panel: '#fff7fb',
-    yardBg: '#57b8eb',
-    yardInner: '#fffcfe',
-    ink: '#281633',
-    muted: '#745680',
-    accent: '#ef4f82',
-    accent2: '#42b8e8',
-    accent3: '#ffe052',
-    gold: '#f7a800',
-    fish: '#3b8be8',
-    danger: '#e0314b',
-    good: '#22b3a2',
-    bad: '#d12c56',
-    cardBg: '#ffffff',
+    name: 'リソ・蛍光ピンクZINE',
+    swatch: '#ff4d94',
+    bg: '#ebd2dc',
+    bgPattern: '#dbbcc9',
+    panel: '#faf2ea',
+    yardBg: '#2aa9c9', // Riso Aqua
+    yardInner: '#fdf9f2',
+    ink: '#261a47', // Deep Riso Indigo
+    muted: '#6c5b85',
+    accent: '#ff4d94', // Riso Fluorescent Pink
+    accent2: '#2aa9c9', // Riso Aqua
+    accent3: '#ffd238', // Riso Yellow
+    gold: '#f5b016',
+    fish: '#2494b8',
+    danger: '#e63963',
+    good: '#1fa38a',
+    bad: '#d6336c',
+    cardBg: '#fffcf7',
     catColors: [
-      { base: '#ffe299', shade: '#f2b161', accent: '#ff7aa2' },
-      { base: '#f8f4ff', shade: '#d8cce8', accent: '#362347' },
-      { base: '#ff965a', shade: '#de5f45', accent: '#c23b2b' },
-      { base: '#fff1e6', shade: '#ebd0c1', accent: '#ff7340' },
-      { base: '#ffd966', shade: '#eba038', accent: '#d96b27' },
-      { base: '#9ecae6', shade: '#6f96c4', accent: '#486794' },
-      { base: '#e5d1ff', shade: '#bc99eb', accent: '#ef4f82' },
-      { base: '#f2a7bc', shade: '#cf7495', accent: '#a84c72' },
-      { base: '#f5dfc8', shade: '#d4b094', accent: '#5c3832' },
-      { base: '#d96268', shade: '#a6384a', accent: '#fff4e6' },
-      { base: '#ffde59', shade: '#eba31e', accent: '#ef4f82' },
-      { base: '#be75ff', shade: '#8944d6', accent: '#ffe052' },
-      { base: '#ff6ea5', shade: '#d93d7e', accent: '#ffe052' },
+      { base: '#fce29a', shade: '#f0b24f', accent: '#ff4d94' },
+      { base: '#f7f2f5', shade: '#d9cbd8', accent: '#261a47' },
+      { base: '#ff9666', shade: '#e05c52', accent: '#c92e4b' },
+      { base: '#faf0e6', shade: '#e3c8bd', accent: '#ff6357' },
+      { base: '#ffd652', shade: '#eb9d31', accent: '#e04f67' },
+      { base: '#94d1e3', shade: '#5aa5c4', accent: '#245880' },
+      { base: '#f5cce0', shade: '#db91b8', accent: '#ff4d94' },
+      { base: '#f2a5b8', shade: '#cf6b8c', accent: '#993d64' },
+      { base: '#f2dec9', shade: '#d1ad92', accent: '#4d323b' },
+      { base: '#e05374', shade: '#ab2c52', accent: '#faf2ea' },
+      { base: '#ffda47', shade: '#eba01c', accent: '#ff4d94' },
+      { base: '#b582eb', shade: '#804fc2', accent: '#ffd238' },
+      { base: '#ff6ca8', shade: '#d9387a', accent: '#ffd238' },
     ],
   },
+
+  // 3. Nordic Picture Book: Hunter Green ink + Terracotta + Ochre + Slate on Oatmeal Paper
   matcha: {
     id: 'matcha',
-    name: 'まっちゃ茶房',
-    swatch: '#75a865',
-    bg: '#cfd9be',
-    bgPattern: '#becba8',
-    panel: '#faf8ef',
-    yardBg: '#75a865',
-    yardInner: '#fdfcf5',
-    ink: '#212922',
-    muted: '#5d6b5e',
-    accent: '#de6e4b',
-    accent2: '#4d8a86',
-    accent3: '#f0c36d',
-    gold: '#de962c',
-    fish: '#3a7d9e',
-    danger: '#c44233',
-    good: '#418a6c',
-    bad: '#b03e62',
-    cardBg: '#fffef8',
+    name: '北欧・もり絵本',
+    swatch: '#2d6e52',
+    bg: '#cfd6bf', // Mossy oatmeal
+    bgPattern: '#bcc7a8',
+    panel: '#f5efe0', // Heavy oatmeal stock
+    yardBg: '#3a7d5c', // Hunter Green
+    yardInner: '#faf5e8',
+    ink: '#1c382c', // Deep Hunter Green key ink!
+    muted: '#586e60',
+    accent: '#d95d39', // Burnt Terracotta
+    accent2: '#467c8c', // Nordic Slate Blue
+    accent3: '#e8b343', // Warm Ochre
+    gold: '#d99826',
+    fish: '#3d7485',
+    danger: '#c44536',
+    good: '#337a5b',
+    bad: '#ad425c',
+    cardBg: '#fcf8ee',
     catColors: [
-      { base: '#f5e1b8', shade: '#d9b57e', accent: '#e0897b' },
-      { base: '#f4f2ea', shade: '#d6d2c3', accent: '#2c332d' },
-      { base: '#e89d58', shade: '#c46c39', accent: '#9e4724' },
-      { base: '#faf0db', shade: '#dfd0b4', accent: '#de7845' },
-      { base: '#e8c468', shade: '#c7933a', accent: '#a66b24' },
-      { base: '#aebfc0', shade: '#7d9499', accent: '#4d656b' },
-      { base: '#e6dfd6', shade: '#c2b6aa', accent: '#c44233' },
-      { base: '#d69c85', shade: '#b06d5d', accent: '#85493e' },
-      { base: '#ebd8bc', shade: '#c9ad8b', accent: '#543a2e' },
-      { base: '#b56355', shade: '#873b38', accent: '#faf0db' },
-      { base: '#f2cd4e', shade: '#cf9823', accent: '#c44233' },
-      { base: '#9b73bd', shade: '#6e4994', accent: '#f0c36d' },
-      { base: '#eb8c4b', shade: '#c2572d', accent: '#f0c36d' },
+      { base: '#f2dca6', shade: '#d4ab66', accent: '#d95d39' },
+      { base: '#f2eee3', shade: '#d1cbbd', accent: '#1c382c' },
+      { base: '#e69455', shade: '#bf6237', accent: '#993e24' },
+      { base: '#f5ecd8', shade: '#d9c8ab', accent: '#d9693d' },
+      { base: '#e8be58', shade: '#c48d33', accent: '#9e5c26' },
+      { base: '#9ebcc2', shade: '#6c9099', accent: '#355761' },
+      { base: '#e6ded3', shade: '#bfb3a4', accent: '#c44536' },
+      { base: '#d99b82', shade: '#b06a56', accent: '#824338' },
+      { base: '#e8d5b7', shade: '#c4a682', accent: '#47362b' },
+      { base: '#bd5948', shade: '#8c3431', accent: '#f5efe0' },
+      { base: '#edc64c', shade: '#c78e20', accent: '#c44536' },
+      { base: '#997cb5', shade: '#6b4f8a', accent: '#e8b343' },
+      { base: '#e88254', shade: '#bf4c34', accent: '#e8b343' },
     ],
   },
+
+  // 4. Midnight Storybook: Cream Ink printed on Deep Navy Construction Paper
   midnight: {
     id: 'midnight',
-    name: 'よるのこたつ',
-    swatch: '#966bd1',
-    bg: '#191429',
-    bgPattern: '#241d3a',
-    panel: '#2d2447',
-    yardBg: '#524080',
-    yardInner: '#241c3b',
-    ink: '#f7f0ff',
-    muted: '#b4a5d6',
-    accent: '#ff6e8a',
-    accent2: '#5ce1e6',
-    accent3: '#ffe169',
+    name: 'よぞら絵本',
+    swatch: '#2a3d66',
+    bg: '#182138', // Deep indigo night paper
+    bgPattern: '#222e4d',
+    panel: '#243152',
+    yardBg: '#3a5080',
+    yardInner: '#1e2945',
+    ink: '#f5ecd7', // Cream screenprint ink!
+    muted: '#a9b8d9',
+    accent: '#ff6b6b', // Warm Coral
+    accent2: '#56cfe1', // Moon Aqua
+    accent3: '#ffd166', // Star Butter
     gold: '#ffd166',
-    fish: '#64dfdf',
-    danger: '#ff5470',
-    good: '#4be39c',
-    bad: '#ff668c',
-    cardBg: '#372c57',
+    fish: '#56cfe1',
+    danger: '#ff5c6c',
+    good: '#4fd1a5',
+    bad: '#ff6b8b',
+    cardBg: '#2c3b61',
     catColors: [
-      { base: '#ffe29e', shade: '#e8ad5a', accent: '#ff7fa3' },
-      { base: '#f0f0fa', shade: '#c3c0de', accent: '#231b36' },
-      { base: '#ffa357', shade: '#db6c3b', accent: '#b84225' },
-      { base: '#fff0d9', shade: '#dec3a4', accent: '#ff7847' },
-      { base: '#ffd966', shade: '#e09a31', accent: '#c46a21' },
-      { base: '#9cc2e3', shade: '#6d91bd', accent: '#45618a' },
-      { base: '#e6d4ff', shade: '#ba9ce8', accent: '#ff6e8a' },
-      { base: '#e5ad95', shade: '#bd7966', accent: '#8f4d43' },
-      { base: '#f0dec4', shade: '#c9ac8b', accent: '#54362d' },
-      { base: '#d96b5b', shade: '#a33e3e', accent: '#fff0d9' },
-      { base: '#ffde59', shade: '#de9d1d', accent: '#ff5470' },
-      { base: '#c494ff', shade: '#8d59d6', accent: '#ffe169' },
-      { base: '#ff85b3', shade: '#d44c84', accent: '#ffe169' },
+      { base: '#fae09e', shade: '#e0a44f', accent: '#ff6b6b' },
+      { base: '#f2efe9', shade: '#c4c2d4', accent: '#1e2945' },
+      { base: '#fa9c55', shade: '#d4623b', accent: '#ad3826' },
+      { base: '#f7ecd7', shade: '#d4ba9c', accent: '#f57145' },
+      { base: '#f7d054', shade: '#db9228', accent: '#bd5922' },
+      { base: '#96bee0', shade: '#658eb8', accent: '#36547a' },
+      { base: '#e3d4f5', shade: '#b599db', accent: '#ff6b6b' },
+      { base: '#e3a88f', shade: '#ba735f', accent: '#8a463b' },
+      { base: '#edd9bc', shade: '#c4a482', accent: '#4d352d' },
+      { base: '#d96355', shade: '#a33838', accent: '#f5ecd7' },
+      { base: '#f7d24d', shade: '#d9931c', accent: '#ff5c6c' },
+      { base: '#ba8ff0', shade: '#8555c7', accent: '#ffd166' },
+      { base: '#ff85ad', shade: '#d4487c', accent: '#ffd166' },
     ],
   },
 }

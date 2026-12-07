@@ -205,9 +205,9 @@ export function drawCatGraphic(
     }
   }
 
-  // 3. Body Fill with subtle Risograph Off-Register offset (+1.6, +1.4)
+  // 3. Body Fill with authentic Risograph Off-Register offset (+2.1, +1.8)
   ctx.save()
-  traceBody(ctx, breed.shape, rx, ry, seed, frame, 1.5, 1.4)
+  traceBody(ctx, breed.shape, rx, ry, seed, frame, 2.1, 1.8)
   ctx.fillStyle = col.base
   ctx.fill()
 
@@ -216,11 +216,25 @@ export function drawCatGraphic(
   traceBody(ctx, breed.shape, rx, ry, seed, frame, 0, 0)
   ctx.clip()
 
-  // Hue-shifted bottom crescent shading (never muddy black!)
+  // Hue-shifted bottom crescent shading (Risograph overprint feel)
   ctx.fillStyle = col.shade
   ctx.beginPath()
-  ctx.ellipse(rx * 0.06, ry * 0.66, rx * 1.15, ry * 0.62, -0.06, 0, Math.PI * 2)
+  ctx.ellipse(rx * 0.08, ry * 0.68, rx * 1.15, ry * 0.62, -0.06, 0, Math.PI * 2)
   ctx.fill()
+
+  // Risograph subtle halftone stipple dots in the shaded lower belly
+  if (rx >= 20) {
+    ctx.fillStyle = col.accent
+    ctx.globalAlpha = 0.16
+    for (let dy = ry * 0.28; dy < ry * 0.95; dy += 6.5) {
+      for (let dx = -rx * 0.8; dx <= rx * 0.8; dx += 6.5) {
+        ctx.beginPath()
+        ctx.arc(dx + ((Math.round(dy) % 2) * 3), dy, 1.15, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.globalAlpha = 1
+  }
 
   // Warm cream top-left specular highlight
   ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'
