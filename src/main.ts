@@ -36,6 +36,10 @@ import {
 } from './game/renderer'
 import { sfx } from './game/sound'
 
+// Prevent double-tap / pinch zoom on mobile browsers
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false })
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false })
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
@@ -69,11 +73,13 @@ function getEl<T extends Element>(id: string): T {
 // DOM refs
 const brandBadge = getEl<HTMLSpanElement>('brand-badge')
 const walletIcon = getEl<HTMLSpanElement>('wallet-icon')
+const btnWalletInfo = getEl<HTMLButtonElement>('btn-wallet-info')
+const btnFishInfo = getEl<HTMLButtonElement>('btn-fish-info')
 const moneyVal = getEl<HTMLSpanElement>('money-val')
 const fishVal = getEl<HTMLSpanElement>('fish-val')
 const fishGoalEl = getEl<HTMLSpanElement>('fish-goal')
 const fishBarRect = getEl<SVGRectElement>('fish-bar-rect')
-const handsBadge = getEl<HTMLDivElement>('hands-badge')
+const handsBadge = getEl<HTMLSpanElement>('hands-badge')
 const evoStrip = getEl<HTMLDivElement>('evo-strip')
 const handCardsEl = getEl<HTMLDivElement>('hand-cards')
 const deckStackIcon = getEl<HTMLSpanElement>('deck-stack-icon')
@@ -84,6 +90,7 @@ const tagCountEl = getEl<HTMLSpanElement>('tag-count')
 const collarSlotsEl = getEl<HTMLDivElement>('collar-slots')
 const yardCanvas = getEl<HTMLCanvasElement>('yard-canvas')
 const paletteSwitcher = getEl<HTMLDivElement>('palette-switcher')
+const infoPopover = getEl<HTMLDivElement>('info-popover')
 const modalBackdrop = getEl<HTMLDivElement>('modal-backdrop')
 const modalPanel = getEl<HTMLDivElement>('modal-panel')
 const dragGhost = getEl<HTMLDivElement>('drag-ghost')
@@ -93,16 +100,76 @@ const btnRestart = getEl<HTMLButtonElement>('btn-restart')
 const btnDeckView = getEl<HTMLButtonElement>('btn-deck-view')
 
 // Static hand-drawn SVG icons
-brandBadge.replaceChildren(makeIcon('paw', 20))
-walletIcon.replaceChildren(makeIcon('coin', 22))
-deckStackIcon.replaceChildren(makeIcon('cards', 22))
-btnGlossary.replaceChildren(makeIcon('book', 18))
-btnRestart.replaceChildren(makeIcon('restart', 18))
+brandBadge.replaceChildren(makeIcon('paw', 18))
+walletIcon.replaceChildren(makeIcon('coin', 20))
+deckStackIcon.replaceChildren(makeIcon('cards', 18))
+btnGlossary.replaceChildren(makeIcon('book', 16))
+btnRestart.replaceChildren(makeIcon('restart', 16))
 
 function syncMuteIcon(): void {
-  btnMute.replaceChildren(makeIcon(sfx.muted ? 'soundOff' : 'soundOn', 18))
+  btnMute.replaceChildren(makeIcon(sfx.muted ? 'soundOff' : 'soundOn', 16))
 }
 syncMuteIcon()
+
+// Tap-to-show info popover (never shown passively!)
+function hidePopover(): void {
+  infoPopover.classList.add('hidden')
+  infoPopover.replaceChildren()
+}
+
+function showPopover(
+  icon: IconName,
+  title: string,
+  body: string,
+  action?: { label: string; kind?: 'primary' | 'good'; onClick: () => void }
+): void {
+  infoPopover.replaceChildren()
+  const head = el('div', 'popover-head')
+  head.appendChild(titleWithIcon('span', 'popover-title', icon, title, 18))
+  const close = el('button', 'sticker-btn', '×')
+  close.type = 'button'
+  close.style.padding = '1px 9px'
+  close.addEventListener('click', (e) => {
+    e.stopPropagation()
+    hidePopover()
+  })
+  head.appendChild(close)
+  infoPopover.appendChild(head)
+  infoPopover.appendChild(el('div', 'popover-body', body))
+
+  if (action) {
+    const actions = el('div', 'popover-actions')
+    const actBtn = el('button', `sticker-btn ${action.kind ?? ''}`, action.label)
+    actBtn.type = 'button'
+    actBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      hidePopover()
+      action.onClick()
+    })
+    actions.appendChild(actBtn)
+    infoPopover.appendChild(actions)
+  }
+
+  infoPopover.classList.remove('hidden')
+}
+
+btnWalletInfo.addEventListener('click', (e) => {
+  e.stopPropagation()
+  showPopover(
+    'coin',
+    `おさいふ：$${engine.money}`,
+    '猫が合体すると +$1 もらえます。猫ショップカードを引いて新しい猫や首輪チャームを買いましょう！'
+  )
+})
+
+btnFishInfo.addEventListener('click', (e) => {
+  e.stopPropagation()
+  showPopover(
+    'fish',
+    `おさかな目標：${engine.fish} / ${engine.fishGoal}`,
+    `のこり ${engine.handsLeft} ハンド以内に達成すると「トリミング」でデッキ強化！届かないといたずらペナルティが発生します。`
+  )
+})
 
 // Palette state
 let currentPaletteId: PaletteId = 'sunny'
@@ -136,9 +203,12 @@ function renderPaletteDots(): void {
     const pal = PALETTES[id]
     const btn = el('button', `palette-dot${id === currentPaletteId ? ' active' : ''}`)
     btn.type = 'button'
-    btn.title = `カラー: ${pal.name}`
+    btn.setAttribute('aria-label', pal.name)
     btn.style.background = pal.swatch
-    btn.addEventListener('click', () => setPalette(id))
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      setPalette(id)
+    })
     paletteSwitcher.appendChild(btn)
   }
 }
@@ -149,6 +219,7 @@ let draggingCard: Card | null = null
 let dragStartX = 0
 let dragStartY = 0
 let dragMoved = false
+let globalAiming = false
 let extraOverlay: 'none' | 'glossary' | 'deck' = 'none'
 
 const dragPreview: DragPreview = {
@@ -164,6 +235,12 @@ const engine = new NekopileEngine(() => {
   if (engineReady) syncUI()
 })
 engineReady = true
+
+function getActiveDropCard(): Card | null {
+  const chosen = engine.hand.find((c) => c.uid === selectedCardUid && c.kind !== 'trainer')
+  if (chosen) return chosen
+  return engine.hand.find((c) => c.kind !== 'trainer') ?? null
+}
 
 function createCardElement(card: Card, interactive = true): HTMLDivElement {
   const classes = ['game-card']
@@ -181,38 +258,37 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
     const c = el('canvas', 'card-portrait')
     div.appendChild(c)
     div.appendChild(el('div', 'card-name', breed.name))
-    const traitTip =
-      card.traits.length > 0
-        ? ` / 特性: ${card.traits.map((t) => TRAITS[t].name).join('・')}`
-        : ''
-    div.title = `${breed.name} (${breed.label}) — 合体おさかな ${breed.fish * 2}${traitTip}`
     requestAnimationFrame(() => drawCatPortrait(c, rank, card.traits, getPalette()))
   } else if (card.kind === 'hairball') {
     div.appendChild(el('span', 'card-rank-corner', '×'))
     const c = el('canvas', 'card-portrait')
     div.appendChild(c)
     div.appendChild(el('div', 'card-name', '毛玉'))
-    div.title = 'お邪魔毛玉（めがね猫チャームがあれば2と合体可）'
     requestAnimationFrame(() => drawCatPortrait(c, -1, [], getPalette()))
   } else {
     const tid = card.trainerId ?? 'shop'
     const tr = TRAINERS[tid]
     div.appendChild(el('span', 'card-rank-corner', '★'))
     const iconBox = el('div', 'card-trainer-icon')
-    iconBox.appendChild(makeIcon(TRAINER_ICON_MAP[tid] ?? 'shop', 38))
+    iconBox.appendChild(makeIcon(TRAINER_ICON_MAP[tid] ?? 'shop', 34))
     div.appendChild(iconBox)
     div.appendChild(el('div', 'card-name', tr.name))
-    div.title = `${tr.name}: ${tr.desc}`
   }
 
-  // Icon-only trait dots at bottom edge (clean playing-card aesthetic)
+  // Icon-only trait dots at bottom edge — tap to see trait description!
   if (card.traits.length > 0) {
     const tray = el('div', 'card-traits')
     for (const tid of card.traits) {
       const spec = TRAITS[tid]
       const dot = el('span', `trait-dot ${spec.kind}`)
-      dot.appendChild(makeIcon(TRAIT_ICON_MAP[tid] ?? 'star', 13))
-      dot.title = `${spec.name}: ${spec.desc}`
+      dot.appendChild(makeIcon(TRAIT_ICON_MAP[tid] ?? 'star', 12))
+      if (interactive) {
+        dot.addEventListener('pointerdown', (e) => e.stopPropagation())
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation()
+          showPopover(TRAIT_ICON_MAP[tid] ?? 'star', `特性：${spec.name}`, spec.desc)
+        })
+      }
       tray.appendChild(dot)
     }
     div.appendChild(tray)
@@ -224,20 +300,16 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
   return div
 }
 
-function clientToYardX(clientX: number): number | null {
+function clientToYardX(clientX: number): number {
   const rect = yardCanvas.getBoundingClientRect()
-  if (rect.width <= 0) return null
-  return ((clientX - rect.left) / rect.width) * YARD_W
+  if (rect.width <= 0) return YARD_W / 2
+  const raw = ((clientX - rect.left) / rect.width) * YARD_W
+  return Math.max(26, Math.min(YARD_W - 26, raw))
 }
 
-function isOverYard(clientX: number, clientY: number): boolean {
+function isBelowHand(clientY: number): boolean {
   const rect = yardCanvas.getBoundingClientRect()
-  return (
-    clientX >= rect.left - 16 &&
-    clientX <= rect.right + 16 &&
-    clientY >= rect.top - 24 &&
-    clientY <= rect.bottom + 24
-  )
+  return clientY >= rect.top - 26
 }
 
 function setPreviewFromCard(card: Card, yardX: number): void {
@@ -259,6 +331,9 @@ function setPreviewFromCard(card: Card, yardX: number): void {
 function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement): void {
   if (engine.modal.type !== 'none' || extraOverlay !== 'none') return
   e.preventDefault()
+  e.stopPropagation()
+  hidePopover()
+
   draggingCard = card
   dragStartX = e.clientX
   dragStartY = e.clientY
@@ -279,10 +354,8 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
     dragGhost.style.left = `${ev.clientX}px`
     dragGhost.style.top = `${ev.clientY}px`
 
-    // Dogpile signature interaction: card background disappears over the yard!
-    if (dragMoved && isOverYard(ev.clientX, ev.clientY)) {
-      const yx = clientToYardX(ev.clientX)
-      if (yx !== null) setPreviewFromCard(draggingCard, yx)
+    if (dragMoved && isBelowHand(ev.clientY)) {
+      setPreviewFromCard(draggingCard, clientToYardX(ev.clientX))
       dragGhost.style.opacity = '0'
     } else {
       dragPreview.active = false
@@ -305,17 +378,16 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
     if (!cardToPlay) return
 
     if (dragMoved) {
-      if (isOverYard(ev.clientX, ev.clientY)) {
-        const yx = clientToYardX(ev.clientX) ?? YARD_W / 2
+      if (isBelowHand(ev.clientY)) {
         selectedCardUid = null
-        engine.playCard(cardToPlay.uid, yx)
+        engine.playCard(cardToPlay.uid, clientToYardX(ev.clientX))
       }
     } else {
       if (cardToPlay.kind === 'trainer') {
         selectedCardUid = null
         engine.playCard(cardToPlay.uid, YARD_W / 2)
       } else {
-        selectedCardUid = selectedCardUid === cardToPlay.uid ? null : cardToPlay.uid
+        selectedCardUid = cardToPlay.uid
         syncUI()
       }
     }
@@ -326,47 +398,72 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
   window.addEventListener('pointercancel', onUp)
 }
 
-yardCanvas.addEventListener('pointermove', (e) => {
-  if (draggingCard || !selectedCardUid || engine.modal.type !== 'none') return
-  const card = engine.hand.find((c) => c.uid === selectedCardUid)
-  if (!card) return
-  const yx = clientToYardX(e.clientX)
-  if (yx !== null) setPreviewFromCard(card, yx)
-})
-
-yardCanvas.addEventListener('pointerleave', () => {
-  if (!draggingCard) dragPreview.active = false
-})
-
-yardCanvas.addEventListener('pointerdown', (e) => {
+// Anywhere-touch aim & drop: touch/drag ANY non-UI area on screen to aim & release to drop!
+document.addEventListener('pointerdown', (e) => {
   if (draggingCard || engine.modal.type !== 'none' || extraOverlay !== 'none') return
-  const card =
-    engine.hand.find((c) => c.uid === selectedCardUid) ??
-    engine.hand.find((c) => c.kind !== 'trainer')
+  const target = e.target as HTMLElement | null
+  if (!target) return
+  if (target.closest('button, .game-card, .info-popover, .modal-panel, .topbar')) return
+
+  hidePopover()
+  const card = getActiveDropCard()
   if (!card) return
-  const yx = clientToYardX(e.clientX) ?? YARD_W / 2
-  selectedCardUid = null
-  dragPreview.active = false
-  engine.playCard(card.uid, yx)
+
+  globalAiming = true
+  selectedCardUid = card.uid
+  setPreviewFromCard(card, clientToYardX(e.clientX))
 })
 
-btnMute.addEventListener('click', () => {
+window.addEventListener('pointermove', (e) => {
+  if (!globalAiming) return
+  const card = getActiveDropCard()
+  if (!card) return
+  setPreviewFromCard(card, clientToYardX(e.clientX))
+})
+
+window.addEventListener('pointerup', (e) => {
+  if (!globalAiming) return
+  globalAiming = false
+  dragPreview.active = false
+  const card = getActiveDropCard()
+  if (!card) return
+  const dropX = clientToYardX(e.clientX)
+  selectedCardUid = null
+  engine.playCard(card.uid, dropX)
+})
+
+window.addEventListener('pointercancel', () => {
+  if (globalAiming) {
+    globalAiming = false
+    dragPreview.active = false
+  }
+})
+
+// Topbar buttons
+btnMute.addEventListener('click', (e) => {
+  e.stopPropagation()
   sfx.muted = !sfx.muted
   syncMuteIcon()
 })
 
-btnRestart.addEventListener('click', () => {
+btnRestart.addEventListener('click', (e) => {
+  e.stopPropagation()
+  hidePopover()
   extraOverlay = 'none'
   selectedCardUid = null
   engine.newRun()
 })
 
-btnGlossary.addEventListener('click', () => {
+btnGlossary.addEventListener('click', (e) => {
+  e.stopPropagation()
+  hidePopover()
   extraOverlay = extraOverlay === 'glossary' ? 'none' : 'glossary'
   syncUI()
 })
 
-btnDeckView.addEventListener('click', () => {
+btnDeckView.addEventListener('click', (e) => {
+  e.stopPropagation()
+  hidePopover()
   extraOverlay = extraOverlay === 'deck' ? 'none' : 'deck'
   syncUI()
 })
@@ -385,7 +482,6 @@ function syncUI(): void {
   fishVal.textContent = `${snap.fish}`
   fishGoalEl.textContent = `${snap.fishGoal}`
 
-  // Fill liquid inside giant fish silhouette (y=130 empty -> y=16 full)
   const ratio = Math.max(0, Math.min(1, snap.fish / Math.max(1, snap.fishGoal)))
   const fillY = 122 - ratio * 106
   fishBarRect.setAttribute('y', fillY.toFixed(1))
@@ -400,12 +496,13 @@ function syncUI(): void {
       `evo-chip${b.rank <= snap.highestRank ? ' seen' : ''}${b.rank === snap.highestRank ? ' top' : ''}`,
       b.label
     )
-    chip.title = `${b.label}: ${b.name}（おさかな ${b.fish * 2}）`
     evoStrip.appendChild(chip)
   }
 
-  if (selectedCardUid && !snap.hand.some((c) => c.uid === selectedCardUid)) {
-    selectedCardUid = null
+  // Keep first droppable cat selected by default so touch-anywhere drop is instant
+  if (!selectedCardUid || !snap.hand.some((c) => c.uid === selectedCardUid)) {
+    const firstCat = snap.hand.find((c) => c.kind !== 'trainer')
+    selectedCardUid = firstCat ? firstCat.uid : null
   }
 
   handCardsEl.replaceChildren()
@@ -417,7 +514,7 @@ function syncUI(): void {
   discardCountEl.textContent = `${snap.discardCount}`
   deckCountEl.textContent = `${snap.deckSize}`
 
-  // Hanging circular charms on collar belt
+  // Collar charms — tap to view description & sell button!
   tagCountEl.textContent = `${snap.tags.length}/${MAX_TAGS}`
   collarSlotsEl.replaceChildren()
   for (let i = 0; i < MAX_TAGS; i++) {
@@ -425,24 +522,38 @@ function syncUI(): void {
     if (tagId) {
       const spec = TAGS[tagId]
       const refund = Math.max(2, Math.floor(spec.cost / 2))
-      const charm = el('div', 'collar-charm filled')
-      charm.title = `${spec.name}: ${spec.desc}（クリックで $${refund} で売却）`
+      const charm = el('button', 'collar-charm filled')
+      charm.type = 'button'
       charm.appendChild(el('span', 'collar-charm-ring'))
-      charm.appendChild(makeIcon(TAG_ICON_MAP[tagId] ?? 'bell', 26))
-      charm.addEventListener('click', () => {
-        if (window.confirm(`「${spec.name}」を $${refund} で売りますか？`)) {
-          engine.sellTag(tagId)
-        }
+      charm.appendChild(makeIcon(TAG_ICON_MAP[tagId] ?? 'bell', 24))
+      charm.addEventListener('click', (e) => {
+        e.stopPropagation()
+        showPopover(TAG_ICON_MAP[tagId] ?? 'bell', spec.name, spec.desc, {
+          label: `売る +$${refund}`,
+          kind: 'primary',
+          onClick: () => engine.sellTag(tagId),
+        })
       })
       collarSlotsEl.appendChild(charm)
     } else {
-      const empty = el('div', 'collar-charm empty')
-      empty.title = '首輪チャーム空き枠（猫ショップで購入）'
+      const empty = el('button', 'collar-charm empty')
+      empty.type = 'button'
+      empty.addEventListener('click', (e) => {
+        e.stopPropagation()
+        showPopover('bell', '首輪チャーム枠', '猫ショップでチャームを買うと、ここにぶら下がって強力なコンボが発動します！')
+      })
       collarSlotsEl.appendChild(empty)
     }
   }
 
   renderModal(snap.modal)
+}
+
+function makeExpandableItem(box: HTMLDivElement): void {
+  box.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    box.classList.toggle('expanded')
+  })
 }
 
 function renderModal(modal: ModalState): void {
@@ -462,96 +573,86 @@ function renderModal(modal: ModalState): void {
     return
   }
 
+  hidePopover()
   modalBackdrop.classList.remove('hidden')
   modalPanel.replaceChildren()
 
   if (modal.type === 'shop') {
     const offer = modal.offer
-    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'shop', 'ねこショップ', 26))
-    modalPanel.appendChild(
-      el('p', 'modal-sub', `所持金: $${engine.money} — 新しい猫や首輪チャームでデッキを強化しよう！`)
-    )
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'shop', `ねこショップ  $${engine.money}`, 24))
+    modalPanel.appendChild(el('p', 'modal-sub', 'アイテムを押すと説明が見られます'))
 
-    modalPanel.appendChild(el('div', 'modal-section-title', 'あたらしい猫カード'))
+    modalPanel.appendChild(el('div', 'modal-section-title', '猫カード'))
     const catGrid = el('div', 'offer-grid')
     offer.cats.forEach((item, idx) => {
       const box = el('div', `offer-item${item.sold ? ' sold' : ''}`)
       box.appendChild(createCardElement(item.card, false))
-      const btn = el(
-        'button',
-        'sticker-btn primary',
-        item.sold ? '売り切れ' : `買う $${item.price}`
-      )
+      if (item.card.traits.length > 0) {
+        const desc = item.card.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].desc}`).join(' / ')
+        box.appendChild(el('div', 'tag-desc', desc))
+      }
+      const btn = el('button', 'sticker-btn primary', item.sold ? '売切' : `$${item.price}`)
       btn.type = 'button'
       btn.disabled = item.sold || engine.money < item.price
       btn.addEventListener('click', () => engine.buyShopCat(idx))
       box.appendChild(btn)
+      makeExpandableItem(box)
       catGrid.appendChild(box)
     })
     modalPanel.appendChild(catGrid)
 
-    modalPanel.appendChild(el('div', 'modal-section-title', `首輪チャーム（枠 ${engine.tags.length}/${MAX_TAGS}）`))
+    modalPanel.appendChild(el('div', 'modal-section-title', `首輪チャーム（${engine.tags.length}/${MAX_TAGS}）`))
     const tagGrid = el('div', 'offer-grid')
     offer.tags.forEach((item, idx) => {
       const spec = TAGS[item.tagId]
       const box = el('div', `offer-item${item.sold ? ' sold' : ''}`)
-      box.appendChild(makeIcon(TAG_ICON_MAP[item.tagId] ?? 'bell', 28))
+      box.appendChild(makeIcon(TAG_ICON_MAP[item.tagId] ?? 'bell', 26))
       box.appendChild(el('div', 'tag-title', spec.name))
       box.appendChild(el('div', 'tag-desc', spec.desc))
       const btn = el(
         'button',
         'sticker-btn good',
-        item.sold ? '購入済' : engine.tags.length >= MAX_TAGS ? '満杯' : `買う $${item.price}`
+        item.sold ? '済' : engine.tags.length >= MAX_TAGS ? '満杯' : `$${item.price}`
       )
       btn.type = 'button'
       btn.disabled = item.sold || engine.money < item.price || engine.tags.length >= MAX_TAGS
       btn.addEventListener('click', () => engine.buyShopTag(idx))
       box.appendChild(btn)
+      makeExpandableItem(box)
       tagGrid.appendChild(box)
     })
     modalPanel.appendChild(tagGrid)
 
-    modalPanel.appendChild(el('div', 'modal-section-title', 'トレーナーカード'))
+    modalPanel.appendChild(el('div', 'modal-section-title', 'トレーナー'))
     const trBox = el('div', `offer-item${offer.trainer.sold ? ' sold' : ''}`)
     const trSpec = TRAINERS[offer.trainer.trainerId]
     trBox.appendChild(
-      titleWithIcon(
-        'div',
-        'tag-title',
-        TRAINER_ICON_MAP[offer.trainer.trainerId] ?? 'bell',
-        trSpec.name,
-        20
-      )
+      titleWithIcon('div', 'tag-title', TRAINER_ICON_MAP[offer.trainer.trainerId] ?? 'bell', trSpec.name, 18)
     )
     trBox.appendChild(el('div', 'tag-desc', trSpec.desc))
-    const trBtn = el(
-      'button',
-      'sticker-btn',
-      offer.trainer.sold ? '売り切れ' : `買う $${offer.trainer.price}`
-    )
+    const trBtn = el('button', 'sticker-btn', offer.trainer.sold ? '売切' : `$${offer.trainer.price}`)
     trBtn.type = 'button'
     trBtn.disabled = offer.trainer.sold || engine.money < offer.trainer.price
     trBtn.addEventListener('click', () => engine.buyShopTrainer())
     trBox.appendChild(trBtn)
+    makeExpandableItem(trBox)
     modalPanel.appendChild(trBox)
 
     const footer = el('div', 'modal-footer')
     const rerollBtn = el('button', 'sticker-btn icon-btn')
     rerollBtn.type = 'button'
-    rerollBtn.append(makeIcon('dice', 16), document.createTextNode(`品揃え更新 $${offer.rerollCost}`))
+    rerollBtn.append(makeIcon('dice', 15), document.createTextNode(`更新 $${offer.rerollCost}`))
     rerollBtn.disabled = engine.money < offer.rerollCost
     rerollBtn.addEventListener('click', () => engine.rerollShop())
-    const closeBtn = el('button', 'sticker-btn primary', 'お店を出る')
+    const closeBtn = el('button', 'sticker-btn primary', '出る')
     closeBtn.type = 'button'
     closeBtn.addEventListener('click', () => engine.closeModal())
     footer.append(rerollBtn, closeBtn)
     modalPanel.appendChild(footer)
   } else if (modal.type === 'wash') {
     const offer = modal.offer
-    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'wash', 'トリミング（目標達成！）', 26))
-    modalPanel.appendChild(
-      el('p', 'modal-sub', 'デッキから選ばれた 3 匹に、好きなケアを 1 つ選んであげよう！')
-    )
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'wash', 'トリミング！', 24))
+    modalPanel.appendChild(el('p', 'modal-sub', '下の 3 匹にケアを 1 つ選択（押すと詳細表示）'))
 
     const targetRow = el('div', 'offer-grid')
     for (const c of offer.targets) {
@@ -561,99 +662,96 @@ function renderModal(modal: ModalState): void {
     }
     modalPanel.appendChild(targetRow)
 
-    modalPanel.appendChild(el('div', 'modal-section-title', 'メニューをえらぶ'))
+    modalPanel.appendChild(el('div', 'modal-section-title', 'ケアメニュー'))
     const actions = el('div', 'offer-grid two')
 
     for (const trId of offer.traitChoices) {
       const spec = TRAITS[trId]
       const box = el('div', 'offer-item')
-      box.appendChild(
-        titleWithIcon('div', 'tag-title', TRAIT_ICON_MAP[trId] ?? 'star', `「${spec.name}」をつける`, 18)
-      )
+      box.appendChild(titleWithIcon('div', 'tag-title', TRAIT_ICON_MAP[trId] ?? 'star', spec.name, 18))
       box.appendChild(el('div', 'tag-desc', spec.desc))
-      const btn = el('button', 'sticker-btn good', 'これに決定')
+      const btn = el('button', 'sticker-btn good', 'つける')
       btn.type = 'button'
       btn.addEventListener('click', () => engine.applyWash({ kind: 'trait', trait: trId }))
       box.appendChild(btn)
+      makeExpandableItem(box)
       actions.appendChild(box)
     }
 
     const ribbonBox = el('div', 'offer-item')
-    ribbonBox.appendChild(titleWithIcon('div', 'tag-title', 'ribbon', 'リボン（ランク+1）', 18))
+    ribbonBox.appendChild(titleWithIcon('div', 'tag-title', 'ribbon', 'リボン +1', 18))
     ribbonBox.appendChild(el('div', 'tag-desc', '3匹すべてを永久に 1 サイズ大きく昇格！'))
-    const ribbonBtn = el('button', 'sticker-btn primary', '昇格する')
+    const ribbonBtn = el('button', 'sticker-btn primary', '昇格')
     ribbonBtn.type = 'button'
     ribbonBtn.addEventListener('click', () => engine.applyWash({ kind: 'ribbon' }))
     ribbonBox.appendChild(ribbonBtn)
+    makeExpandableItem(ribbonBox)
     actions.appendChild(ribbonBox)
 
     const snipBox = el('div', 'offer-item')
-    snipBox.appendChild(titleWithIcon('div', 'tag-title', 'scissors', 'ハサミ（デッキ圧縮）', 18))
-    snipBox.appendChild(el('div', 'tag-desc', '3匹をデッキから外し、強い猫を引きやすくする。'))
-    const snipBtn = el('button', 'sticker-btn', '圧縮する')
+    snipBox.appendChild(titleWithIcon('div', 'tag-title', 'scissors', 'ハサミ', 18))
+    snipBox.appendChild(el('div', 'tag-desc', '3匹をデッキから外し、引きを強くする。'))
+    const snipBtn = el('button', 'sticker-btn', '圧縮')
     snipBtn.type = 'button'
     snipBtn.addEventListener('click', () => engine.applyWash({ kind: 'scissors' }))
     snipBox.appendChild(snipBtn)
+    makeExpandableItem(snipBox)
     actions.appendChild(snipBox)
 
     const soapBox = el('div', 'offer-item')
-    soapBox.appendChild(titleWithIcon('div', 'tag-title', 'soap', 'シャンプー（浄化）', 18))
-    soapBox.appendChild(el('div', 'tag-desc', '3匹についている悪い特性をすべて洗い流す！'))
+    soapBox.appendChild(titleWithIcon('div', 'tag-title', 'soap', 'シャンプー', 18))
+    soapBox.appendChild(el('div', 'tag-desc', '3匹の悪い特性をすべて洗い流す！'))
     const soapBtn = el('button', 'sticker-btn', '洗う')
     soapBtn.type = 'button'
     soapBtn.addEventListener('click', () => engine.applyWash({ kind: 'soap' }))
     soapBox.appendChild(soapBtn)
+    makeExpandableItem(soapBox)
     actions.appendChild(soapBox)
 
     modalPanel.appendChild(actions)
   } else if (modal.type === 'discipline') {
-    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'warn', 'いたずらペナルティ', 26))
-    modalPanel.appendChild(
-      el('p', 'modal-sub', 'ハンド内におさかな目標へ届きませんでした… 2択から1つ受け入れてください。')
-    )
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'warn', 'いたずらペナルティ', 24))
+    modalPanel.appendChild(el('p', 'modal-sub', '2択から1つ選択（押すと詳細表示）'))
     const grid = el('div', 'offer-grid two')
     for (const id of modal.choices) {
       const spec = DISCIPLINES[id]
       const box = el('div', 'offer-item')
-      box.appendChild(makeIcon(DISCIPLINE_ICON_MAP[id] ?? 'warn', 28))
+      box.appendChild(makeIcon(DISCIPLINE_ICON_MAP[id] ?? 'warn', 26))
       box.appendChild(el('div', 'tag-title', spec.name))
       box.appendChild(el('div', 'tag-desc', spec.desc))
-      const btn = el('button', 'sticker-btn primary', 'これを受ける')
+      const btn = el('button', 'sticker-btn primary', '受ける')
       btn.type = 'button'
       btn.addEventListener('click', () => engine.applyDiscipline(id))
       box.appendChild(btn)
+      makeExpandableItem(box)
       grid.appendChild(box)
     }
     modalPanel.appendChild(grid)
   } else if (modal.type === 'victory') {
-    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'crown', 'おおねこ様 降臨！クリア！', 26))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'crown', 'おおねこ様 降臨！', 24))
     modalPanel.appendChild(
-      el(
-        'p',
-        'modal-sub',
-        `合計 ${engine.totalMerges} 合体・${engine.totalHands} ハンドで伝説の猫（K）を召喚しました！`
-      )
+      el('p', 'modal-sub', `${engine.totalMerges} 合体・${engine.totalHands} ハンドでクリア！`)
     )
     const footer = el('div', 'modal-footer')
-    const endlessBtn = el('button', 'sticker-btn good', 'エンドレスで続ける')
+    const endlessBtn = el('button', 'sticker-btn good', 'エンドレス')
     endlessBtn.type = 'button'
     endlessBtn.addEventListener('click', () => engine.continueEndless())
-    const againBtn = el('button', 'sticker-btn primary', 'もう一回あそぶ')
+    const againBtn = el('button', 'sticker-btn primary', 'もう一回')
     againBtn.type = 'button'
     againBtn.addEventListener('click', () => engine.newRun())
     footer.append(endlessBtn, againBtn)
     modalPanel.appendChild(footer)
   } else if (modal.type === 'gameover') {
-    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'box', '庭がいっぱいになっちゃった！', 26))
+    modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'box', '庭がいっぱい！', 24))
     modalPanel.appendChild(
       el(
         'p',
         'modal-sub',
-        `最高ランク: ${CAT_BREEDS[engine.highestRank].label}（${CAT_BREEDS[engine.highestRank].name}） / 合体数: ${engine.totalMerges} / おさかな: ${engine.fish}`
+        `最高: ${CAT_BREEDS[engine.highestRank].label}（${CAT_BREEDS[engine.highestRank].name}） / 合体: ${engine.totalMerges} / おさかな: ${engine.fish}`
       )
     )
     const footer = el('div', 'modal-footer')
-    const againBtn = el('button', 'sticker-btn primary', 'もう一回あそぶ')
+    const againBtn = el('button', 'sticker-btn primary', 'もう一回')
     againBtn.type = 'button'
     againBtn.addEventListener('click', () => engine.newRun())
     footer.appendChild(againBtn)
@@ -663,30 +761,23 @@ function renderModal(modal: ModalState): void {
 
 function renderGlossaryModal(): void {
   modalPanel.replaceChildren()
-  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'book', 'ねこ図鑑 ＆ 遊び方', 26))
-  modalPanel.appendChild(
-    el(
-      'p',
-      'modal-sub',
-      '同じランクの猫をぶつけて合体させ、最大ランク K（おおねこ様）を作れば勝利！カードを下にドラッグ（または選択→庭をタップ）して落とそう。'
-    )
-  )
+  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'book', 'ねこ図鑑', 24))
 
   modalPanel.appendChild(el('div', 'modal-section-title', '13段階の猫（A → K）'))
-  const grid = el('div', 'glossary-grid')
+  const grid = el('div', 'glossary-grid always-desc')
   for (const b of CAT_BREEDS) {
     const item = el('div', 'offer-item')
     const c = el('canvas', 'card-portrait')
     item.appendChild(c)
     item.appendChild(el('div', 'tag-title', `${b.label}・${b.name}`))
-    item.appendChild(el('div', 'tag-desc', `おさかな ${b.fish * 2} / ${b.blurb}`))
+    item.appendChild(el('div', 'tag-desc', `おさかな ${b.fish * 2}`))
     grid.appendChild(item)
     requestAnimationFrame(() => drawCatPortrait(c, b.rank, [], getPalette()))
   }
   modalPanel.appendChild(grid)
 
-  modalPanel.appendChild(el('div', 'modal-section-title', '特性（Traits）一覧'))
-  const tGrid = el('div', 'glossary-grid')
+  modalPanel.appendChild(el('div', 'modal-section-title', '特性（Traits）'))
+  const tGrid = el('div', 'glossary-grid always-desc')
   for (const t of Object.values(TRAITS)) {
     const item = el('div', 'offer-item')
     const pill = el('span', `trait-pill ${t.kind} title-with-icon`)
@@ -712,7 +803,7 @@ function renderGlossaryModal(): void {
 function renderDeckModal(): void {
   modalPanel.replaceChildren()
   const all = engine.getAllDeckCards()
-  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'cards', `現在のデッキ（${all.length} 枚）`, 26))
+  modalPanel.appendChild(titleWithIcon('h2', 'modal-title', 'cards', `デッキ（${all.length} 枚）`, 24))
   modalPanel.appendChild(
     el('p', 'modal-sub', `手札 ${engine.hand.length} / 山札 ${engine.drawPile.length} / 捨て札 ${engine.discardPile.length}`)
   )
