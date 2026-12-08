@@ -29,12 +29,8 @@ html, body {
   min-height: 100%;
   font-family: var(--font);
   color: var(--ink);
+  /* Clean bold warm Risograph paper backdrop (no busy polka dots!) */
   background-color: var(--bg);
-  background-image:
-    radial-gradient(var(--bg-pattern) 2px, transparent 2px),
-    radial-gradient(var(--bg-pattern) 2px, transparent 2px);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
   overflow-x: hidden;
   user-select: none;
 }
@@ -51,7 +47,7 @@ html, body {
   inset: 0;
   pointer-events: none;
   z-index: 100;
-  opacity: 0.055;
+  opacity: 0.05;
   filter: url(#paper-grain);
   background: #807568;
   mix-blend-mode: multiply;
@@ -82,21 +78,21 @@ html, body {
 }
 
 .app-shell {
-  max-width: 1120px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 10px 14px 18px;
+  padding: 10px 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* Sticker / Comic Card Base */
+/* Modal / Button base */
 .sticker-card {
   background: var(--panel);
-  border: 3px solid var(--ink);
-  border-radius: 18px 22px 19px 21px;
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 10px 12px;
+  border: 3.5px solid var(--ink);
+  border-radius: 22px 26px 23px 25px;
+  box-shadow: 0 8px 0 rgba(30, 46, 82, 0.22);
+  padding: 14px 16px;
 }
 
 .sticker-btn {
@@ -106,32 +102,26 @@ html, body {
   color: var(--ink);
   background: var(--accent3);
   border: 3px solid var(--ink);
-  border-radius: 14px 16px 13px 15px;
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 7px 12px;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 7px 14px;
   cursor: pointer;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .sticker-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--ink);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
 }
 
 .sticker-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--ink);
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .sticker-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.sticker-btn.small {
-  padding: 5px 9px;
-  font-size: 12px;
-  background: var(--panel);
 }
 
 .sticker-btn.primary {
@@ -144,18 +134,12 @@ html, body {
   color: #fff;
 }
 
-.sticker-btn.full {
-  width: 100%;
-  margin-top: 8px;
-}
-
-/* Topbar */
+/* Minimal Clean Top Bar */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .brand {
@@ -165,39 +149,27 @@ html, body {
 }
 
 .brand-badge {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: #fff;
-  font-size: 20px;
+  background: var(--panel);
   border: 3px solid var(--ink);
-  border-radius: 13px 16px 12px 15px;
-  box-shadow: 3px 3px 0 var(--ink);
-  transform: rotate(-4deg);
+  border-radius: 50%;
+  transform: rotate(-6deg);
 }
 
 .brand-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-}
-
-.brand-sub {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
+  letter-spacing: 0.06em;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex-wrap: wrap;
 }
 
 .palette-dots {
@@ -207,12 +179,11 @@ html, body {
   border: 3px solid var(--ink);
   border-radius: 999px;
   padding: 4px 7px;
-  box-shadow: 3px 3px 0 var(--ink);
 }
 
 .palette-dot {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 2.5px solid var(--ink);
   cursor: pointer;
@@ -220,122 +191,165 @@ html, body {
 }
 
 .palette-dot:hover {
-  transform: scale(1.14);
+  transform: scale(1.16);
 }
 
 .palette-dot.active {
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
-  transform: scale(1.1);
 }
 
-/* Playfield 3-column desktop */
+.round-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.round-btn:hover {
+  transform: translateY(-2px);
+}
+
+.round-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+/* Playfield 3-Column Layout (Dogpile Exact Topology) */
 .playfield {
   display: grid;
-  grid-template-columns: 248px minmax(320px, 410px) 248px;
+  grid-template-columns: 224px minmax(320px, 404px) 176px;
   justify-content: center;
   align-items: start;
-  gap: 16px;
+  gap: 20px;
 }
 
-.hud-left, .hud-right {
+/* LEFT HUD: Diegetic Wallet + Giant Fish Goal */
+.hud-left {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
 }
 
-.card-kicker {
-  font-size: 11px;
+.wallet-obj {
+  position: relative;
+  width: 176px;
+  height: 102px;
+  transform: rotate(-2deg);
+  filter: drop-shadow(0 5px 0 rgba(30, 46, 82, 0.2));
+}
+
+.wallet-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wallet-overlay {
+  position: absolute;
+  inset: 30px 10px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.wallet-num {
+  font-size: 30px;
   font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
+  color: #1e2e52;
+  letter-spacing: -0.02em;
 }
 
-.mini-note {
-  margin-top: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  line-height: 1.35;
+.fish-goal-obj {
+  position: relative;
+  width: 214px;
+  height: 132px;
+  filter: drop-shadow(0 6px 0 rgba(30, 46, 82, 0.18));
 }
 
-.wallet-row, .fish-row {
+.fish-goal-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fish-goal-text {
+  position: absolute;
+  inset: 0 54px 0 42px;
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin-top: 4px;
+  justify-content: center;
+  gap: 3px;
+  padding-top: 47px;
 }
 
-.wallet-icon, .fish-icon {
-  font-size: 22px;
-}
-
-.big-num {
-  font-size: 28px;
+.fish-big {
+  font-size: 27px;
   font-weight: 900;
   line-height: 1;
 }
 
-.fish-sep, .goal-num {
-  font-size: 16px;
+.fish-slash, .fish-target {
+  font-size: 14px;
   font-weight: 900;
   color: var(--muted);
 }
 
-.goal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.hands-pill {
-  font-size: 11px;
-  font-weight: 900;
-  padding: 2px 8px;
-  border-radius: 999px;
+.hands-ribbon {
+  position: absolute;
+  right: 4px;
+  bottom: -4px;
   background: var(--accent3);
-  border: 2px solid var(--ink);
-  color: var(--ink);
+  color: #1e2e52;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  transform: rotate(-5deg);
+  box-shadow: 0 3px 0 var(--ink);
 }
 
-.hands-pill.urgent {
+.hands-ribbon.urgent {
   background: var(--danger);
   color: #fff;
+  animation: wiggle 0.45s infinite alternate;
 }
 
-.progress-track {
-  margin-top: 8px;
-  height: 14px;
-  background: var(--bg);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--fish), var(--good));
-  transition: width 0.25s ease;
+@keyframes wiggle {
+  from { transform: rotate(-7deg) scale(1.03); }
+  to { transform: rotate(-2deg) scale(1.06); }
 }
 
 .evo-strip {
-  margin-top: 6px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
+  max-width: 210px;
+  margin-top: 4px;
 }
 
 .evo-chip {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
   font-size: 11px;
   font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 8px;
-  border: 2px solid var(--ink);
-  background: var(--card-bg);
-  opacity: 0.45;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  opacity: 0.35;
 }
 
 .evo-chip.seen {
@@ -344,81 +358,65 @@ html, body {
 
 .evo-chip.top {
   background: var(--accent3);
-  transform: scale(1.06);
+  transform: scale(1.16);
 }
 
-/* Center Stage */
+/* CENTER STAGE: Floating Playing Cards + Yard */
 .center-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-}
-
-.hand-tray {
-  width: 100%;
-  max-width: 392px;
-  background: var(--panel);
-  border: 3px solid var(--ink);
-  border-radius: 18px 20px 16px 22px;
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 8px 10px 10px;
-}
-
-.hand-header {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 6px;
-}
-
-.hand-hint {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--muted);
-  text-align: center;
+  gap: 12px;
 }
 
 .hand-cards {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-height: 114px;
-  align-items: center;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 124px;
+  padding-top: 6px;
 }
 
-/* Playable Card */
+/* Playing Card Style (Dogpile!) */
 .game-card {
   position: relative;
   width: 96px;
-  min-height: 114px;
+  height: 122px;
   background: var(--card-bg);
-  border: 3px solid var(--ink);
-  border-radius: 14px 16px 13px 15px;
-  box-shadow: 3px 4px 0 var(--ink);
-  padding: 5px 5px 6px;
+  border: 3.5px solid var(--ink);
+  border-radius: 15px;
+  box-shadow: 0 6px 0 rgba(30, 46, 82, 0.22);
+  padding: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   cursor: grab;
   touch-action: none;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
 }
 
-.game-card:hover {
-  transform: translateY(-4px) rotate(-1deg);
-  box-shadow: 5px 7px 0 var(--ink);
+/* Subtle organic fan tilt like real held cards */
+.hand-cards .game-card:nth-child(1) { transform: rotate(-3deg); }
+.hand-cards .game-card:nth-child(2) { transform: translateY(-4px) rotate(0.5deg); }
+.hand-cards .game-card:nth-child(3) { transform: rotate(3deg); }
+
+.hand-cards .game-card:hover {
+  transform: translateY(-10px) scale(1.04) rotate(0deg);
+  box-shadow: 0 12px 0 rgba(30, 46, 82, 0.24);
+  z-index: 4;
 }
 
-.game-card.selected {
-  transform: translateY(-7px) scale(1.04);
-  box-shadow: 5px 9px 0 var(--accent);
+.hand-cards .game-card.selected {
+  transform: translateY(-13px) scale(1.07) rotate(0deg);
   border-color: var(--accent);
+  box-shadow: 0 12px 0 rgba(235, 77, 61, 0.32);
+  z-index: 5;
 }
 
 .game-card.dragging {
-  opacity: 0.35;
+  opacity: 0.22;
 }
 
 .game-card.trainer {
@@ -426,80 +424,89 @@ html, body {
 }
 
 .game-card.hairball {
-  background: #dedad2;
+  background: #ded7ca;
 }
 
-.card-rank-badge {
+/* Playing card corner index (A, 2..K) */
+.card-rank-corner {
   position: absolute;
-  top: -8px;
-  left: -8px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  color: #241c24;
-  border: 2.5px solid var(--ink);
-  font-size: 13px;
+  top: 5px;
+  left: 8px;
+  font-size: 18px;
   font-weight: 900;
-  display: grid;
-  place-items: center;
-  box-shadow: 2px 2px 0 var(--ink);
+  line-height: 1;
+  color: var(--ink);
 }
 
 .card-portrait {
-  width: 68px;
-  height: 54px;
+  width: 76px;
+  height: 64px;
+  margin-top: 8px;
   display: block;
 }
 
 .card-trainer-icon {
-  font-size: 32px;
-  line-height: 54px;
+  margin-top: 8px;
+  display: grid;
+  place-items: center;
+  height: 60px;
 }
 
 .card-name {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
-  text-align: center;
-  line-height: 1.1;
-  color: var(--ink);
+  color: var(--muted);
+  margin-top: 1px;
+  line-height: 1;
 }
 
 .card-traits {
+  position: absolute;
+  bottom: -9px;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
-  margin-top: 2px;
+  gap: 3px;
 }
 
-.trait-pill {
-  font-size: 9.5px;
-  font-weight: 900;
-  padding: 1px 5px;
-  border-radius: 999px;
-  border: 1.5px solid var(--ink);
-  color: #fff;
-  line-height: 1.25;
+.trait-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
-.trait-pill.good {
+.trait-dot.good {
   background: var(--good);
 }
 
-.trait-pill.bad {
+.trait-dot.bad {
   background: var(--bad);
 }
 
-/* Yard Box */
+.trait-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  color: #fff;
+}
+
+.trait-pill.good { background: var(--good); }
+.trait-pill.bad { background: var(--bad); }
+
+/* Yard Pit */
 .yard-frame {
   width: 100%;
   max-width: 392px;
-  padding: 12px;
+  padding: 11px;
   background: var(--yard-bg);
-  border: 4px solid var(--ink);
-  border-radius: 22px 26px 24px 20px;
-  box-shadow: 6px 6px 0 var(--ink);
+  border: 4.5px solid var(--ink);
+  border-radius: 22px 24px 26px 22px;
+  box-shadow: 0 8px 0 rgba(30, 46, 82, 0.24);
 }
 
 #yard-canvas {
@@ -507,105 +514,178 @@ html, body {
   width: 100%;
   height: auto;
   aspect-ratio: 360 / 440;
-  border: 3px solid var(--ink);
+  border: 3.5px solid var(--ink);
   border-radius: 14px;
   background: var(--yard-inner);
   cursor: crosshair;
   touch-action: none;
 }
 
-/* Deck & Collar */
-.deck-stats {
-  margin-top: 6px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.deck-box {
-  background: var(--bg);
-  border: 2.5px solid var(--ink);
-  border-radius: 12px;
-  padding: 6px 4px;
-  text-align: center;
-}
-
-.deck-label {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.deck-box strong {
-  font-size: 18px;
-  font-weight: 900;
-}
-
-.collar-slots {
-  margin-top: 8px;
+/* RIGHT HUD: Stacked Deck + Hanging Collar Belt */
+.hud-right {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.collar-slot {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 2.5px solid var(--ink);
-  border-radius: 12px;
-  background: var(--bg);
-  min-height: 44px;
+  gap: 18px;
+  padding-top: 8px;
 }
 
-.collar-slot.filled {
-  background: var(--card-bg);
+.deck-stack-btn {
+  position: relative;
+  width: 92px;
+  height: 112px;
+  border: none;
+  background: transparent;
+  padding: 0;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font);
 }
 
-.collar-slot.filled:hover {
+.deck-layer {
+  position: absolute;
+  inset: 0;
+  border: 3.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--panel);
+  transition: transform 0.12s ease;
+}
+
+.deck-layer.back2 {
+  transform: translate(7px, 7px) rotate(4deg);
+  background: var(--accent2);
+}
+
+.deck-layer.back1 {
+  transform: translate(3px, 3px) rotate(2deg);
   background: var(--accent3);
 }
 
-.collar-slot.empty {
-  border-style: dashed;
-  opacity: 0.55;
+.deck-layer.front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--muted);
+  gap: 2px;
+  background: var(--panel);
+  color: var(--ink);
 }
 
-.tag-ico {
-  font-size: 20px;
-  flex-shrink: 0;
+.deck-stack-btn:hover .deck-layer.front {
+  transform: translateY(-3px) rotate(-1deg);
 }
 
-.tag-meta {
-  min-width: 0;
-}
-
-.tag-title {
-  font-size: 12px;
+.deck-big {
+  font-size: 26px;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1;
 }
 
-.tag-desc {
+.deck-mini {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 900;
   color: var(--muted);
-  line-height: 1.25;
+}
+
+/* Real Collar Belt with Hanging Circular Charms! */
+.collar-belt {
+  position: relative;
+  width: 90px;
+  min-height: 360px;
+  background: var(--accent);
+  border: 4px solid var(--ink);
+  border-radius: 44px;
+  box-shadow: 0 7px 0 rgba(30, 46, 82, 0.22);
+  padding: 12px 10px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Leather stitching line down the collar */
+.collar-belt::before {
+  content: '';
+  position: absolute;
+  inset: 10px 8px;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 36px;
+  pointer-events: none;
+}
+
+.collar-buckle {
+  position: relative;
+  z-index: 2;
+  width: 58px;
+  height: 28px;
+  background: var(--gold);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collar-count {
+  font-size: 11px;
+  font-weight: 900;
+  color: #1e2e52;
+}
+
+.collar-charms {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.collar-charm {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  box-shadow: 0 4px 0 rgba(30, 46, 82, 0.28);
+  transition: transform 0.14s ease;
+}
+
+.collar-charm.filled {
+  cursor: pointer;
+  background: var(--accent3);
+  transform-origin: top center;
+}
+
+.collar-charm.filled:hover {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.collar-charm.empty {
+  background: rgba(255, 255, 255, 0.25);
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+.collar-charm-ring {
+  position: absolute;
+  top: -8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--gold);
 }
 
 /* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 14, 28, 0.62);
+  background: rgba(24, 33, 56, 0.58);
   display: grid;
   place-items: center;
   padding: 14px;
@@ -620,7 +700,7 @@ html, body {
   width: min(560px, 100%);
   max-height: 90vh;
   overflow-y: auto;
-  padding: 16px 18px;
+  padding: 18px 20px;
 }
 
 .modal-title {
@@ -656,18 +736,31 @@ html, body {
 .offer-item {
   background: var(--card-bg);
   border: 3px solid var(--ink);
-  border-radius: 14px;
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 8px;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 rgba(30, 46, 82, 0.2);
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .offer-item.sold {
   opacity: 0.4;
+}
+
+.tag-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.tag-desc {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.3;
 }
 
 .modal-footer {
@@ -680,7 +773,7 @@ html, body {
 
 .glossary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
   gap: 8px;
 }
 
@@ -688,7 +781,8 @@ html, body {
   position: fixed;
   pointer-events: none;
   z-index: 60;
-  transform: translate(-50%, -50%) scale(0.92) rotate(-4deg);
+  transform: translate(-50%, -50%) scale(0.95) rotate(-3deg);
+  transition: opacity 0.1s ease;
 }
 
 .drag-ghost.hidden {
@@ -696,10 +790,38 @@ html, body {
 }
 
 /* Mobile Portrait Optimization (390x844) */
-@media (max-width: 920px) {
+@media (max-width: 900px) {
   .app-shell {
-    padding: 8px 10px 16px;
-    gap: 8px;
+    padding: 8px 10px 14px;
+    gap: 6px;
+  }
+
+  .brand-title {
+    font-size: 16px;
+  }
+
+  .brand-badge {
+    width: 30px;
+    height: 30px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .palette-dots {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+
+  .palette-dot {
+    width: 15px;
+    height: 15px;
+  }
+
+  .round-btn {
+    width: 31px;
+    height: 31px;
   }
 
   .playfield {
@@ -708,37 +830,110 @@ html, body {
   }
 
   .hud-left {
-    display: grid;
-    grid-template-columns: 112px 1fr;
-    gap: 8px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding-top: 0;
   }
 
-  .evo-mini {
+  .wallet-obj {
+    width: 118px;
+    height: 70px;
+  }
+
+  .wallet-overlay {
+    inset: 22px 6px 4px;
+  }
+
+  .wallet-num {
+    font-size: 21px;
+  }
+
+  .fish-goal-obj {
+    width: 174px;
+    height: 98px;
+  }
+
+  .fish-goal-text {
+    padding-top: 31px;
+    inset: 0 28px 0 24px;
+  }
+
+  .fish-big {
+    font-size: 22px;
+  }
+
+  .hands-ribbon {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+
+  .evo-strip {
     display: none;
   }
 
-  .hud-right {
-    display: grid;
-    grid-template-columns: 1fr;
+  .hand-cards {
+    min-height: 108px;
     gap: 8px;
   }
 
-  .collar-slots {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .game-card {
+    width: 88px;
+    height: 110px;
   }
 
-  .big-num {
-    font-size: 22px;
+  .card-portrait {
+    width: 66px;
+    height: 54px;
   }
 
   .yard-frame {
     padding: 8px;
   }
 
-  .game-card {
-    width: 90px;
-    min-height: 106px;
+  .hud-right {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .deck-stack-btn {
+    width: 70px;
+    height: 82px;
+  }
+
+  .deck-big {
+    font-size: 20px;
+  }
+
+  .collar-belt {
+    flex-direction: row;
+    width: auto;
+    min-height: 58px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+
+  .collar-buckle {
+    width: 44px;
+    height: 26px;
+  }
+
+  .collar-charms {
+    flex-direction: row;
+    gap: 7px;
+  }
+
+  .collar-charm {
+    width: 40px;
+    height: 40px;
+  }
+
+  .collar-charm-ring {
+    display: none;
   }
 
   .offer-grid {

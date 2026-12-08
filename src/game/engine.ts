@@ -158,6 +158,7 @@ export class NekopileEngine {
   public overflowTimer = 0
   public shakeTime = 0
   public shakePower = 0
+  public hitstopTimer = 0
   public time = 0
 
   public modal: ModalState = { type: 'none' }
@@ -704,12 +705,16 @@ export class NekopileEngine {
         const breed = CAT_BREEDS[nextRank]
         sfx.merge(breed.pitch)
         this.spawnParticles(mx, my, 10 + nextRank, '#ffd166', 'star')
-        this.spawnParticles(mx, my, 1, '#ff6b57', 'ring')
-        this.spawnPopup(mx, my - 10, `+${fishGain}🐟  +$${moneyGain}`, '#241c24', 1.0 + nextRank * 0.03)
+        this.spawnParticles(mx, my, 1, '#eb4d3d', 'ring')
+        const sfxWords = ['ぽふっ!', 'にゃん!', 'むぎゅ!', 'ぽんっ!', 'どーん!']
+        const word = sfxWords[nextRank % sfxWords.length]
+        this.spawnPopup(mx, my - 26, word, '#eb4d3d', 1.1 + nextRank * 0.03)
+        this.spawnPopup(mx, my - 6, `+${fishGain}  +$${moneyGain}`, '#1e2e52', 0.95)
       }
 
       this.totalMerges += 1
-      this.shakeTime = 0.1
+      this.hitstopTimer = 0.038
+      this.shakeTime = 0.11
       this.shakePower = Math.min(5, 1.5 + nextRank * 0.3)
       uiDirty = true
 
@@ -739,6 +744,10 @@ export class NekopileEngine {
     this.updateEffects(clampedDt)
 
     if (this.modal.type !== 'none') return
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer = Math.max(0, this.hitstopTimer - clampedDt)
+      return
+    }
 
     // Apply Friendly / Timid magnetic forces
     const list = Array.from(this.entities.values())

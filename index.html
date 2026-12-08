@@ -16,102 +16,103 @@
     <div class="paper-overlay" aria-hidden="true"></div>
 
     <div id="app" class="app-shell">
-      <!-- Top Bar -->
+      <!-- Minimal Clean Top Bar (Studio Folly vibe) -->
       <header class="topbar">
         <div class="brand">
           <span id="brand-badge" class="brand-badge"></span>
-          <div>
-            <h1 class="brand-title">NEKOPILE</h1>
-            <p class="brand-sub">めざせ！おおねこ様 (K)</p>
-          </div>
+          <h1 class="brand-title">NEKOPILE</h1>
         </div>
         <div class="topbar-actions">
           <div id="palette-switcher" class="palette-dots" aria-label="カラーパレット"></div>
-          <button id="btn-glossary" class="sticker-btn small icon-btn" type="button" title="猫図鑑・遊び方"></button>
-          <button id="btn-mute" class="sticker-btn small icon-btn" type="button" title="効果音切替"></button>
-          <button id="btn-restart" class="sticker-btn small icon-btn" type="button" title="最初から"></button>
+          <button id="btn-glossary" class="round-btn" type="button" title="ねこ図鑑・遊び方"></button>
+          <button id="btn-mute" class="round-btn" type="button" title="効果音切替"></button>
+          <button id="btn-restart" class="round-btn" type="button" title="最初から"></button>
         </div>
       </header>
 
-      <!-- Main Playfield -->
+      <!-- Main Playfield: Diegetic Objects Floating Directly on Warm Backdrop -->
       <main class="playfield">
-        <!-- Left HUD: Wallet + Fish Goal -->
+        <!-- Left HUD: Clasp Wallet + Giant Fish Goal -->
         <aside class="hud-left">
-          <section class="sticker-card wallet-card">
-            <div class="card-kicker">おさいふ</div>
-            <div class="wallet-row">
+          <div class="wallet-obj" title="所持金（合体ごとに +$1）">
+            <svg class="wallet-svg" viewBox="0 0 180 104" aria-hidden="true">
+              <!-- Clasp balls -->
+              <circle cx="80" cy="14" r="9" fill="var(--gold)" stroke="var(--ink)" stroke-width="4" />
+              <circle cx="100" cy="14" r="9" fill="var(--gold)" stroke="var(--ink)" stroke-width="4" />
+              <!-- Wallet pouch -->
+              <path d="M22 34 C22 22, 158 22, 158 34 L168 82 C170 94, 156 100, 90 100 C24 100, 10 94, 12 82 Z"
+                fill="var(--accent3)" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round" />
+              <!-- Stitching -->
+              <path d="M28 42 Q90 36 152 42" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.45" />
+            </svg>
+            <div class="wallet-overlay">
               <span id="wallet-icon" class="hud-svg-icon"></span>
-              <span id="money-val" class="big-num">$12</span>
+              <span id="money-val" class="wallet-num">$12</span>
             </div>
-            <div class="mini-note">合体で +$1（ショップで買い物）</div>
-          </section>
+          </div>
 
-          <section class="sticker-card goal-card">
-            <div class="goal-head">
-              <span class="card-kicker">おさかな目標</span>
-              <span id="hands-badge" class="hands-pill">のこり 5 ハンド</span>
+          <div class="fish-goal-obj" title="おさかな目標（達成でトリミングへ！未達でペナルティ）">
+            <svg class="fish-goal-svg" viewBox="0 0 210 130" aria-hidden="true">
+              <defs>
+                <clipPath id="fish-fill-clip">
+                  <path d="M18 65 C22 22, 118 14, 158 65 C118 116, 22 108, 18 65 Z" />
+                </clipPath>
+              </defs>
+              <!-- Tail fin (right only) -->
+              <path d="M152 65 L198 28 Q190 65 198 102 Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round" />
+              <!-- Dorsal fin -->
+              <path d="M74 26 Q98 6 122 28" fill="var(--panel)" stroke="var(--ink)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Fish body base -->
+              <path d="M18 65 C22 22, 118 14, 158 65 C118 116, 22 108, 18 65 Z"
+                fill="var(--panel)" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round" />
+              <!-- Liquid progress fill clipped inside fish -->
+              <rect id="fish-bar-rect" x="0" y="130" width="210" height="130" fill="var(--fish)" opacity="0.45" clip-path="url(#fish-fill-clip)" />
+              <!-- Re-stroke crisp outline on top -->
+              <path d="M18 65 C22 22, 118 14, 158 65 C118 116, 22 108, 18 65 Z"
+                fill="none" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round" />
+              <!-- Cute eye & smile -->
+              <circle cx="44" cy="56" r="4.8" fill="var(--ink)" />
+              <path d="M24 72 Q34 78 42 72" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <div class="fish-goal-text">
+              <span id="fish-val" class="fish-big">0</span>
+              <span class="fish-slash">/</span>
+              <span id="fish-goal" class="fish-target">300</span>
             </div>
-            <div class="fish-row">
-              <span id="fish-icon" class="hud-svg-icon"></span>
-              <span id="fish-val" class="big-num">0</span>
-              <span class="fish-sep">/</span>
-              <span id="fish-goal" class="goal-num">300</span>
-            </div>
-            <div class="progress-track">
-              <div id="fish-bar" class="progress-fill"></div>
-            </div>
-            <div class="mini-note">達成で <b>トリミング</b> へ！未達でペナルティ</div>
-          </section>
+            <div id="hands-badge" class="hands-ribbon">のこり 5</div>
+          </div>
 
-          <section class="sticker-card evo-mini">
-            <div class="card-kicker">進化ランク（A → K）</div>
-            <div id="evo-strip" class="evo-strip"></div>
-          </section>
+          <div id="evo-strip" class="evo-strip" title="進化ランク A → K"></div>
         </aside>
 
-        <!-- Center: Hand + Yard -->
+        <!-- Center: Floating Playing-Card Hand + Yard -->
         <section class="center-stage">
-          <div class="hand-tray">
-            <div class="hand-header">
-              <span id="hand-hint" class="hand-hint">カードを下にドラッグ（または選択→庭をタップ）して落とそう！</span>
-            </div>
-            <div id="hand-cards" class="hand-cards"></div>
-          </div>
+          <div id="hand-cards" class="hand-cards"></div>
 
           <div class="yard-frame">
             <canvas id="yard-canvas" width="360" height="440"></canvas>
           </div>
         </section>
 
-        <!-- Right HUD: Deck + Collar Tags -->
+        <!-- Right HUD: Stacked Deck + Hanging Collar Belt -->
         <aside class="hud-right">
-          <section class="sticker-card deck-card">
-            <div class="card-kicker">山札 / デッキ</div>
-            <div class="deck-stats">
-              <div class="deck-box">
-                <span class="deck-label">山札</span>
-                <strong id="draw-count">9</strong>
-              </div>
-              <div class="deck-box">
-                <span class="deck-label">捨て札</span>
-                <strong id="discard-count">0</strong>
-              </div>
-              <div class="deck-box">
-                <span class="deck-label">合計</span>
-                <strong id="deck-count">12</strong>
-              </div>
-            </div>
-            <button id="btn-deck-view" class="sticker-btn full icon-btn" type="button"></button>
-          </section>
+          <button id="btn-deck-view" class="deck-stack-btn" type="button" title="クリックでデッキの中身を確認">
+            <span class="deck-layer back2"></span>
+            <span class="deck-layer back1"></span>
+            <span class="deck-layer front">
+              <span id="deck-stack-icon"></span>
+              <span id="draw-count" class="deck-big">9</span>
+              <span class="deck-mini"><span id="discard-count">0</span> / <span id="deck-count">12</span></span>
+            </span>
+          </button>
 
-          <section class="sticker-card collar-card">
-            <div class="goal-head">
-              <span class="card-kicker">首輪チャーム</span>
-              <span id="tag-count" class="hands-pill">0 / 5</span>
+          <div class="collar-belt" aria-label="首輪チャーム">
+            <div class="collar-buckle">
+              <span class="collar-buckle-pin"></span>
+              <span id="tag-count" class="collar-count">0/5</span>
             </div>
-            <div id="collar-slots" class="collar-slots"></div>
-            <div class="mini-note">装備中をタップすると半額で売れます</div>
-          </section>
+            <div id="collar-slots" class="collar-charms"></div>
+          </div>
         </aside>
       </main>
     </div>

@@ -161,29 +161,37 @@ export function drawCatGraphic(
     ctx.restore()
   }
 
-  // 2. Ears (behind body outline)
-  const earSpan = breed.shape === 'capsule' ? rx * 0.44 : rx * 0.58
+  // 2. Playfully asymmetric hand-drawn ears (Studio Folly goofy charm!)
+  const earSpan = breed.shape === 'capsule' ? rx * 0.44 : rx * 0.56
   const earY = -ry * 0.72
-  const earH = ry * 0.48
+  const earH = ry * 0.5
   const isFold = breed.pattern === 'fold'
+  const animBeat = Math.floor(frame / 3) % 2 // 2-frame cartoon loop
+  const twitch = (seed + animBeat) % 3 === 0 ? 1 : 0
 
   for (const side of [-1, 1]) {
+    // Deliberate subtle asymmetry between left and right ears
+    const asymTilt = side === 1 ? 0.14 + twitch * 0.08 : -0.06
+    const asymScale = side === 1 ? 1.06 : 0.94
+    const oneEarFold = isFold || (breed.pattern === 'calico' && side === 1)
+
     ctx.beginPath()
-    if (isFold) {
-      ctx.moveTo(side * earSpan * 0.5, earY + ry * 0.04)
+    if (oneEarFold) {
+      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.05)
       ctx.quadraticCurveTo(
-        side * (earSpan + rx * 0.28),
-        earY - earH * 0.35,
-        side * (earSpan + rx * 0.18),
-        earY + earH * 0.48
+        side * (earSpan + rx * 0.3),
+        earY - earH * 0.3,
+        side * (earSpan + rx * 0.2),
+        earY + earH * 0.5
       )
-      ctx.lineTo(side * earSpan * 0.85, earY + earH * 0.35)
+      ctx.lineTo(side * earSpan * 0.84, earY + earH * 0.36)
     } else {
-      const tipX = side * (earSpan + rx * 0.14) + boil(seed + side * 7, frame, 0.65)
-      const tipY = earY - earH + boil(seed + side * 11, frame, 0.65)
-      ctx.moveTo(side * earSpan * 0.36, earY + ry * 0.1)
+      const tipX =
+        side * (earSpan + rx * (0.14 + asymTilt)) + boil(seed + side * 7, frame, 0.75)
+      const tipY = earY - earH * asymScale + boil(seed + side * 11, frame, 0.75)
+      ctx.moveTo(side * earSpan * 0.34, earY + ry * 0.12)
       ctx.lineTo(tipX, tipY)
-      ctx.lineTo(side * (earSpan + rx * 0.24), earY + ry * 0.34)
+      ctx.lineTo(side * (earSpan + rx * 0.25), earY + ry * 0.35)
     }
     ctx.closePath()
     ctx.fillStyle =
@@ -193,12 +201,11 @@ export function drawCatGraphic(
     ctx.strokeStyle = ink
     ctx.stroke()
 
-    // Inner pink ear
-    if (!isFold && rx > 14) {
+    if (!oneEarFold && rx > 14) {
       ctx.beginPath()
-      ctx.moveTo(side * earSpan * 0.5, earY + ry * 0.06)
-      ctx.lineTo(side * (earSpan + rx * 0.09), earY - earH * 0.56)
-      ctx.lineTo(side * (earSpan + rx * 0.14), earY + ry * 0.16)
+      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.07)
+      ctx.lineTo(side * (earSpan + rx * (0.09 + asymTilt * 0.6)), earY - earH * 0.55 * asymScale)
+      ctx.lineTo(side * (earSpan + rx * 0.14), earY + ry * 0.17)
       ctx.closePath()
       ctx.fillStyle = '#ff9bb8'
       ctx.fill()
@@ -587,6 +594,16 @@ function drawBreedFace(
     ctx.quadraticCurveTo(-mouthW * 0.5, mouthY + mouthW * 0.72, 0, mouthY + mouthW * 0.12)
     ctx.quadraticCurveTo(mouthW * 0.5, mouthY + mouthW * 0.72, mouthW, mouthY)
     ctx.stroke()
+
+    // Goofy pink blep tongue for playful breeds!
+    if (pattern === 'solid' || pattern === 'tabby' || pattern === 'long') {
+      ctx.fillStyle = '#ff6b91'
+      ctx.beginPath()
+      ctx.ellipse(mouthW * 0.18, mouthY + mouthW * 0.55, mouthW * 0.36, mouthW * 0.44, 0.15, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.lineWidth = Math.max(1.3, ry * 0.05)
+      ctx.stroke()
+    }
   }
 
   // Pink nose

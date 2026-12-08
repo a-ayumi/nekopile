@@ -60,27 +60,26 @@ function titleWithIcon(
   return node
 }
 
-function getEl<T extends HTMLElement>(id: string): T {
+function getEl<T extends Element>(id: string): T {
   const node = document.getElementById(id)
   if (!node) throw new Error(`Missing element #${id}`)
-  return node as T
+  return node as unknown as T
 }
 
 // DOM refs
 const brandBadge = getEl<HTMLSpanElement>('brand-badge')
 const walletIcon = getEl<HTMLSpanElement>('wallet-icon')
-const fishIcon = getEl<HTMLSpanElement>('fish-icon')
 const moneyVal = getEl<HTMLSpanElement>('money-val')
 const fishVal = getEl<HTMLSpanElement>('fish-val')
 const fishGoalEl = getEl<HTMLSpanElement>('fish-goal')
-const fishBar = getEl<HTMLDivElement>('fish-bar')
-const handsBadge = getEl<HTMLSpanElement>('hands-badge')
+const fishBarRect = getEl<SVGRectElement>('fish-bar-rect')
+const handsBadge = getEl<HTMLDivElement>('hands-badge')
 const evoStrip = getEl<HTMLDivElement>('evo-strip')
 const handCardsEl = getEl<HTMLDivElement>('hand-cards')
-const handHintEl = getEl<HTMLSpanElement>('hand-hint')
-const drawCountEl = getEl<HTMLElement>('draw-count')
-const discardCountEl = getEl<HTMLElement>('discard-count')
-const deckCountEl = getEl<HTMLElement>('deck-count')
+const deckStackIcon = getEl<HTMLSpanElement>('deck-stack-icon')
+const drawCountEl = getEl<HTMLSpanElement>('draw-count')
+const discardCountEl = getEl<HTMLSpanElement>('discard-count')
+const deckCountEl = getEl<HTMLSpanElement>('deck-count')
 const tagCountEl = getEl<HTMLSpanElement>('tag-count')
 const collarSlotsEl = getEl<HTMLDivElement>('collar-slots')
 const yardCanvas = getEl<HTMLCanvasElement>('yard-canvas')
@@ -93,16 +92,15 @@ const btnMute = getEl<HTMLButtonElement>('btn-mute')
 const btnRestart = getEl<HTMLButtonElement>('btn-restart')
 const btnDeckView = getEl<HTMLButtonElement>('btn-deck-view')
 
-// Mount static hand-drawn SVG icons
-brandBadge.replaceChildren(makeIcon('paw', 22))
-walletIcon.replaceChildren(makeIcon('coin', 24))
-fishIcon.replaceChildren(makeIcon('fish', 24))
-btnGlossary.replaceChildren(makeIcon('book', 16), document.createTextNode('図鑑'))
-btnRestart.replaceChildren(makeIcon('restart', 16))
-btnDeckView.replaceChildren(makeIcon('cards', 16), document.createTextNode('デッキを見る'))
+// Static hand-drawn SVG icons
+brandBadge.replaceChildren(makeIcon('paw', 20))
+walletIcon.replaceChildren(makeIcon('coin', 22))
+deckStackIcon.replaceChildren(makeIcon('cards', 22))
+btnGlossary.replaceChildren(makeIcon('book', 18))
+btnRestart.replaceChildren(makeIcon('restart', 18))
 
 function syncMuteIcon(): void {
-  btnMute.replaceChildren(makeIcon(sfx.muted ? 'soundOff' : 'soundOn', 16))
+  btnMute.replaceChildren(makeIcon(sfx.muted ? 'soundOff' : 'soundOn', 18))
 }
 syncMuteIcon()
 
@@ -179,39 +177,43 @@ function createCardElement(card: Card, interactive = true): HTMLDivElement {
   if (card.kind === 'cat') {
     const rank = card.rank ?? 0
     const breed = CAT_BREEDS[rank]
-    div.appendChild(el('span', 'card-rank-badge', breed.label))
+    div.appendChild(el('span', 'card-rank-corner', breed.label))
     const c = el('canvas', 'card-portrait')
     div.appendChild(c)
     div.appendChild(el('div', 'card-name', breed.name))
-    div.title = `${breed.name} (${breed.label}) — 合体おさかな ${breed.fish * 2} / ${breed.blurb}`
+    const traitTip =
+      card.traits.length > 0
+        ? ` / 特性: ${card.traits.map((t) => TRAITS[t].name).join('・')}`
+        : ''
+    div.title = `${breed.name} (${breed.label}) — 合体おさかな ${breed.fish * 2}${traitTip}`
     requestAnimationFrame(() => drawCatPortrait(c, rank, card.traits, getPalette()))
   } else if (card.kind === 'hairball') {
-    div.appendChild(el('span', 'card-rank-badge', '×'))
+    div.appendChild(el('span', 'card-rank-corner', '×'))
     const c = el('canvas', 'card-portrait')
     div.appendChild(c)
     div.appendChild(el('div', 'card-name', '毛玉'))
-    div.title = '合体できないお邪魔毛玉（めがね猫タグがあれば2と合体可）'
+    div.title = 'お邪魔毛玉（めがね猫チャームがあれば2と合体可）'
     requestAnimationFrame(() => drawCatPortrait(c, -1, [], getPalette()))
   } else {
     const tid = card.trainerId ?? 'shop'
     const tr = TRAINERS[tid]
-    div.appendChild(el('span', 'card-rank-badge', '★'))
+    div.appendChild(el('span', 'card-rank-corner', '★'))
     const iconBox = el('div', 'card-trainer-icon')
-    iconBox.appendChild(makeIcon(TRAINER_ICON_MAP[tid] ?? 'shop', 36))
+    iconBox.appendChild(makeIcon(TRAINER_ICON_MAP[tid] ?? 'shop', 38))
     div.appendChild(iconBox)
     div.appendChild(el('div', 'card-name', tr.name))
     div.title = `${tr.name}: ${tr.desc}`
   }
 
+  // Icon-only trait dots at bottom edge (clean playing-card aesthetic)
   if (card.traits.length > 0) {
     const tray = el('div', 'card-traits')
     for (const tid of card.traits) {
       const spec = TRAITS[tid]
-      const pill = el('span', `trait-pill ${spec.kind} title-with-icon`)
-      pill.appendChild(makeIcon(TRAIT_ICON_MAP[tid] ?? 'star', 11))
-      pill.appendChild(document.createTextNode(spec.short))
-      pill.title = `${spec.name}: ${spec.desc}`
-      tray.appendChild(pill)
+      const dot = el('span', `trait-dot ${spec.kind}`)
+      dot.appendChild(makeIcon(TRAIT_ICON_MAP[tid] ?? 'star', 13))
+      dot.title = `${spec.name}: ${spec.desc}`
+      tray.appendChild(dot)
     }
     div.appendChild(tray)
   }
@@ -277,13 +279,14 @@ function onCardPointerDown(e: PointerEvent, card: Card, cardEl: HTMLDivElement):
     dragGhost.style.left = `${ev.clientX}px`
     dragGhost.style.top = `${ev.clientY}px`
 
+    // Dogpile signature interaction: card background disappears over the yard!
     if (dragMoved && isOverYard(ev.clientX, ev.clientY)) {
       const yx = clientToYardX(ev.clientX)
       if (yx !== null) setPreviewFromCard(draggingCard, yx)
-      dragGhost.style.opacity = '0.25'
+      dragGhost.style.opacity = '0'
     } else {
       dragPreview.active = false
-      dragGhost.style.opacity = '0.92'
+      dragGhost.style.opacity = '0.96'
     }
   }
 
@@ -381,10 +384,13 @@ function syncUI(): void {
   moneyVal.textContent = `$${snap.money}`
   fishVal.textContent = `${snap.fish}`
   fishGoalEl.textContent = `${snap.fishGoal}`
-  const pct = Math.max(0, Math.min(100, (snap.fish / Math.max(1, snap.fishGoal)) * 100))
-  fishBar.style.width = `${pct}%`
 
-  handsBadge.textContent = `のこり ${snap.handsLeft} ハンド`
+  // Fill liquid inside giant fish silhouette (y=130 empty -> y=16 full)
+  const ratio = Math.max(0, Math.min(1, snap.fish / Math.max(1, snap.fishGoal)))
+  const fillY = 122 - ratio * 106
+  fishBarRect.setAttribute('y', fillY.toFixed(1))
+
+  handsBadge.textContent = `のこり ${snap.handsLeft}`
   handsBadge.classList.toggle('urgent', snap.handsLeft <= 1)
 
   evoStrip.replaceChildren()
@@ -401,9 +407,6 @@ function syncUI(): void {
   if (selectedCardUid && !snap.hand.some((c) => c.uid === selectedCardUid)) {
     selectedCardUid = null
   }
-  handHintEl.textContent = selectedCardUid
-    ? '庭の好きな場所をタップして落とそう！'
-    : 'カードを下にドラッグ（または選択→庭をタップ）して落とそう！'
 
   handCardsEl.replaceChildren()
   for (const card of snap.hand) {
@@ -414,28 +417,28 @@ function syncUI(): void {
   discardCountEl.textContent = `${snap.discardCount}`
   deckCountEl.textContent = `${snap.deckSize}`
 
-  tagCountEl.textContent = `${snap.tags.length} / ${MAX_TAGS}`
+  // Hanging circular charms on collar belt
+  tagCountEl.textContent = `${snap.tags.length}/${MAX_TAGS}`
   collarSlotsEl.replaceChildren()
   for (let i = 0; i < MAX_TAGS; i++) {
     const tagId = snap.tags[i]
     if (tagId) {
       const spec = TAGS[tagId]
       const refund = Math.max(2, Math.floor(spec.cost / 2))
-      const slot = el('div', 'collar-slot filled')
-      slot.title = `${spec.name}: ${spec.desc}（クリックで $${refund} で売却）`
-      slot.appendChild(makeIcon(TAG_ICON_MAP[tagId] ?? 'bell', 24))
-      const meta = el('div', 'tag-meta')
-      meta.appendChild(el('div', 'tag-title', spec.name))
-      meta.appendChild(el('div', 'tag-desc', spec.desc))
-      slot.appendChild(meta)
-      slot.addEventListener('click', () => {
+      const charm = el('div', 'collar-charm filled')
+      charm.title = `${spec.name}: ${spec.desc}（クリックで $${refund} で売却）`
+      charm.appendChild(el('span', 'collar-charm-ring'))
+      charm.appendChild(makeIcon(TAG_ICON_MAP[tagId] ?? 'bell', 26))
+      charm.addEventListener('click', () => {
         if (window.confirm(`「${spec.name}」を $${refund} で売りますか？`)) {
           engine.sellTag(tagId)
         }
       })
-      collarSlotsEl.appendChild(slot)
+      collarSlotsEl.appendChild(charm)
     } else {
-      collarSlotsEl.appendChild(el('div', 'collar-slot empty', 'チャーム空き枠'))
+      const empty = el('div', 'collar-charm empty')
+      empty.title = '首輪チャーム空き枠（猫ショップで購入）'
+      collarSlotsEl.appendChild(empty)
     }
   }
 
@@ -665,7 +668,7 @@ function renderGlossaryModal(): void {
     el(
       'p',
       'modal-sub',
-      '同じランクの猫をぶつけて合体させ、最大ランク K（おおねこ様）を作れば勝利！猫ショップカードで強化し、おさかな目標を達成してトリミングしよう。'
+      '同じランクの猫をぶつけて合体させ、最大ランク K（おおねこ様）を作れば勝利！カードを下にドラッグ（または選択→庭をタップ）して落とそう。'
     )
   )
 
