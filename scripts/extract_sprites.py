@@ -19,22 +19,22 @@ COLLIDERS_TS = os.path.join(ROOT, "src", "data", "spriteColliders.ts")
 
 SHEETS = [
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_sheet1_1796832838589.jpg"),
+        "path": os.path.join(BRAIN_DIR, "nekopile_doodle_sheet1_1796836442118.jpg"),
         "layout": "2x2",
         "names": ["cat_0", "cat_1", "cat_2", "cat_3"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_sheet2_1796832948439.jpg"),
+        "path": os.path.join(BRAIN_DIR, "nekopile_doodle_sheet2_1796836454447.jpg"),
         "layout": "2x2",
         "names": ["cat_4", "cat_5", "cat_6", "cat_7"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_sheet3_1796832959247.jpg"),
+        "path": os.path.join(BRAIN_DIR, "nekopile_doodle_sheet3_1796836448332.jpg"),
         "layout": "2x2",
         "names": ["cat_8", "cat_9", "cat_10", "cat_11"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_sheet4_1796832944710.jpg"),
+        "path": os.path.join(BRAIN_DIR, "nekopile_doodle_sheet4_1796836458291.jpg"),
         "layout": "1x2",
         "names": ["cat_12", "hairball"],
     },
