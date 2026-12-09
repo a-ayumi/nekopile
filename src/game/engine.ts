@@ -464,30 +464,59 @@ export class NekopileEngine {
     if (eff.has('royal')) scale *= 1.25
 
     const radius = breed.radius * scale
-    const rx = radius * (breed.aspect > 1 ? Math.sqrt(breed.aspect) : 1)
-    const ry = radius / (breed.aspect > 1 ? Math.sqrt(breed.aspect) : 1)
+    const rx = radius * Math.sqrt(breed.aspect)
+    const ry = radius / Math.sqrt(breed.aspect)
 
     const isSleepy = eff.has('sleepy')
     const opts: Matter.IChamferableBodyDefinition = {
-      restitution: isSleepy ? 0.08 : Math.max(0.18, 0.45 - safeRank * 0.025),
-      friction: isSleepy ? 0.92 : 0.32,
+      restitution: isSleepy ? 0.08 : Math.max(0.16, 0.44 - safeRank * 0.022),
+      friction: isSleepy ? 0.92 : breed.shape === 'loaf' || breed.shape === 'box' ? 0.55 : 0.3,
       frictionAir: isSleepy ? 0.07 : 0.012,
       density: isSleepy ? 0.0052 : 0.0018,
       label: `cat_${safeRank}`,
     }
 
     let body: Matter.Body
-    if (breed.shape === 'circle' || breed.shape === 'fluffy') {
+    if (
+      breed.shape === 'circle' ||
+      breed.shape === 'cloud' ||
+      breed.shape === 'mane' ||
+      breed.shape === 'god'
+    ) {
       body = Matter.Bodies.circle(x, y, radius, opts)
-    } else if (breed.shape === 'capsule') {
+    } else if (breed.shape === 'triangle') {
+      // Rounded riceball (onigiri) shape: flat stable base!
+      body = Matter.Bodies.trapezoid(x, y, rx * 2.05, ry * 1.85, 0.56, {
+        ...opts,
+        chamfer: { radius: ry * 0.42 },
+      })
+    } else if (breed.shape === 'diamond') {
+      // Slender diamond (Sphynx)
+      body = Matter.Bodies.polygon(x, y, 4, radius * 1.12, {
+        ...opts,
+        chamfer: { radius: radius * 0.28 },
+      })
+    } else if (breed.shape === 'capsule' || breed.shape === 'stream') {
       body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
         ...opts,
         chamfer: { radius: Math.min(rx, ry) * 0.94 },
       })
-    } else {
+    } else if (breed.shape === 'tall' || breed.shape === 'egg') {
       body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
         ...opts,
-        chamfer: { radius: Math.min(rx, ry) * 0.82 },
+        chamfer: { radius: Math.min(rx, ry) * 0.88 },
+      })
+    } else if (breed.shape === 'box') {
+      // Sturdy rounded box (Tiger)
+      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
+        ...opts,
+        chamfer: { radius: Math.min(rx, ry) * 0.34 },
+      })
+    } else {
+      // Loaf (Pallas cat) & Cushion (Leopard)
+      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
+        ...opts,
+        chamfer: { radius: Math.min(rx, ry) * 0.58 },
       })
     }
 

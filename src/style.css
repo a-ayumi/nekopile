@@ -25,17 +25,23 @@
 }
 
 html, body {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: manipulation;
+  touch-action: none;
   font-family: var(--font);
   color: var(--ink);
   background-color: var(--bg);
   user-select: none;
+}
+
+.modal-panel {
+  touch-action: pan-y;
 }
 
 button {

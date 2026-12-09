@@ -31,26 +31,33 @@ def main():
             page.goto("http://localhost:4181/", wait_until="networkidle")
             page.wait_for_timeout(400)
 
-            # Spawn a few cute cats of different shapes & traits so we can inspect visual quality!
+            # Spawn diverse Felidae shapes so we can inspect all silhouettes!
             page.evaluate("""() => {
                 const g = window.__nekopile;
-                g.spawn(0, 120, 320, ['friendly']);
-                g.spawn(1, 210, 320, []);
-                g.spawn(2, 165, 250, ['barky']);
-                g.spawn(4, 180, 190, []); // ながねこ (capsule)
-                g.spawn(6, 255, 240, ['sleepy']); // ぺるしゃ (fluffy)
-                g.spawn(3, 90, 220, ['crated']); // みけ in cardboard box
-                g.step(1/60, 110);
+                g.spawn(2, 85, 310, []); // みけねこ (triangle)
+                g.spawn(3, 185, 310, []); // のびねこ (capsule)
+                g.spawn(4, 280, 310, []); // スフィンクス (diamond)
+                g.spawn(5, 115, 220, []); // マヌルネコ (loaf)
+                g.spawn(6, 230, 220, []); // サーバル (tall)
+                g.spawn(11, 175, 120, []); // ライオン (mane)
+                g.step(1/60, 120);
             }""")
             page.wait_for_timeout(200)
             page.screenshot(path=os.path.join(SHOTS, "pc_sunny.png"))
+
+            # Capture Glossary modal showing all 13 Felidae
+            page.click("#btn-glossary")
+            page.wait_for_timeout(300)
+            page.screenshot(path=os.path.join(SHOTS, "pc_glossary.png"))
+            page.click(".modal-footer button")
+            page.wait_for_timeout(150)
 
             # Test merge
             before = page.evaluate("window.__nekopile.state()")
             page.evaluate("""() => {
                 const g = window.__nekopile;
-                g.spawn(0, 180, 110, ['show', 'extragood']);
-                g.spawn(0, 184, 95, []);
+                g.spawn(0, 180, 90, ['show', 'extragood']);
+                g.spawn(0, 184, 75, []);
                 g.step(1/60, 90);
             }""")
             after = page.evaluate("window.__nekopile.state()")

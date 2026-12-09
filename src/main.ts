@@ -36,9 +36,19 @@ import {
 } from './game/renderer'
 import { sfx } from './game/sound'
 
-// Prevent double-tap / pinch zoom on mobile browsers
+// Prevent double-tap zoom, pinch zoom, and vertical/horizontal viewport scrolling
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false })
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false })
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    const target = e.target as HTMLElement | null
+    if (!target || !target.closest('.modal-panel')) {
+      e.preventDefault()
+    }
+  },
+  { passive: false }
+)
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,

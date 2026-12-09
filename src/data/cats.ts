@@ -1,18 +1,31 @@
-export type CatShape = 'circle' | 'oval' | 'capsule' | 'chubby' | 'fluffy'
+export type CatShape =
+  | 'circle'
+  | 'egg'
+  | 'triangle'
+  | 'capsule'
+  | 'diamond'
+  | 'loaf'
+  | 'tall'
+  | 'stream'
+  | 'cushion'
+  | 'cloud'
+  | 'box'
+  | 'mane'
+  | 'god'
 
 export type CatPattern =
-  | 'solid'
+  | 'kitten'
   | 'bicolor'
-  | 'tabby'
   | 'calico'
-  | 'long'
-  | 'silver'
-  | 'fluff'
-  | 'fold'
-  | 'siamese'
-  | 'boss'
-  | 'maneki'
-  | 'king'
+  | 'longtabby'
+  | 'sphynx'
+  | 'pallas'
+  | 'serval'
+  | 'cheetah'
+  | 'leopard'
+  | 'snowleopard'
+  | 'tiger'
+  | 'lion'
   | 'god'
 
 export interface CatBreed {
@@ -22,26 +35,26 @@ export interface CatBreed {
   shape: CatShape
   pattern: CatPattern
   radius: number // base radius in yard px (yard width = 360)
-  aspect: number // width / height ratio for non-circle shapes
+  aspect: number // width / height ratio
   fish: number // fish points per cat on merge (merge = 2x)
   pitch: number // synth meow pitch multiplier
   blurb: string
 }
 
 export const CAT_BREEDS: CatBreed[] = [
-  { rank: 0, label: 'A', name: 'まめねこ', shape: 'circle', pattern: 'solid', radius: 17, aspect: 1.0, fish: 10, pitch: 1.7, blurb: 'ころころ跳ねるちび子猫' },
-  { rank: 1, label: '2', name: 'くつした', shape: 'circle', pattern: 'bicolor', radius: 21, aspect: 1.0, fish: 20, pitch: 1.55, blurb: 'ハチワレ模様の元気な猫' },
-  { rank: 2, label: '3', name: 'ちゃとら', shape: 'oval', pattern: 'tabby', radius: 25, aspect: 1.16, fish: 30, pitch: 1.4, blurb: 'しましまおでこの食いしん坊' },
-  { rank: 3, label: '4', name: 'みけ', shape: 'chubby', pattern: 'calico', radius: 29, aspect: 1.12, fish: 45, pitch: 1.3, blurb: '三色ぶちの気まぐれ屋さん' },
-  { rank: 4, label: '5', name: 'ながねこ', shape: 'capsule', pattern: 'long', radius: 27, aspect: 1.72, fish: 65, pitch: 1.2, blurb: 'びよーんと長い！隙間に刺さる' },
-  { rank: 5, label: '6', name: 'さばとら', shape: 'circle', pattern: 'silver', radius: 35, aspect: 1.0, fish: 90, pitch: 1.1, blurb: 'つやつや銀色のクール猫' },
-  { rank: 6, label: '7', name: 'ぺるしゃ', shape: 'fluffy', pattern: 'fluff', radius: 40, aspect: 1.08, fish: 125, pitch: 1.0, blurb: '雲みたいにもふもふな貴族猫' },
-  { rank: 7, label: '8', name: 'すこてぃ', shape: 'chubby', pattern: 'fold', radius: 45, aspect: 1.14, fish: 170, pitch: 0.92, blurb: '垂れ耳ぷっくり、安定感ばつぐん' },
-  { rank: 8, label: '9', name: 'しゃむ', shape: 'oval', pattern: 'siamese', radius: 49, aspect: 1.26, fish: 230, pitch: 0.85, blurb: '青い瞳のエレガントキャット' },
-  { rank: 9, label: '10', name: 'ぼすねこ', shape: 'chubby', pattern: 'boss', radius: 55, aspect: 1.1, fish: 310, pitch: 0.76, blurb: '路地裏を統べる貫禄のボス' },
-  { rank: 10, label: 'J', name: 'まねきねこ', shape: 'circle', pattern: 'maneki', radius: 61, aspect: 1.0, fish: 420, pitch: 0.7, blurb: '福とお金を招く黄金の猫' },
-  { rank: 11, label: 'Q', name: 'おうさまねこ', shape: 'fluffy', pattern: 'king', radius: 68, aspect: 1.05, fish: 560, pitch: 0.62, blurb: '王冠をかぶった高貴な大猫' },
-  { rank: 12, label: 'K', name: 'おおねこ様', shape: 'fluffy', pattern: 'god', radius: 78, aspect: 1.0, fish: 800, pitch: 0.52, blurb: '伝説の巨大もふもふ！出現でクリア！' },
+  { rank: 0, label: 'A', name: 'こねこ', shape: 'circle', pattern: 'kitten', radius: 17, aspect: 1.0, fish: 10, pitch: 1.75, blurb: 'ころころ跳ねるまん丸ちび猫' },
+  { rank: 1, label: '2', name: 'くつした', shape: 'egg', pattern: 'bicolor', radius: 21, aspect: 0.86, fish: 20, pitch: 1.58, blurb: '縦たまご型のハチワレ猫' },
+  { rank: 2, label: '3', name: 'みけねこ', shape: 'triangle', pattern: 'calico', radius: 25, aspect: 1.14, fish: 30, pitch: 1.42, blurb: 'おむすび型で座りがいい三毛' },
+  { rank: 3, label: '4', name: 'のびねこ', shape: 'capsule', pattern: 'longtabby', radius: 25, aspect: 1.78, fish: 45, pitch: 1.3, blurb: 'びよーんと横長！隙間に刺さる' },
+  { rank: 4, label: '5', name: 'スフィンクス', shape: 'diamond', pattern: 'sphynx', radius: 29, aspect: 0.85, fish: 65, pitch: 1.2, blurb: '大きな耳のほっそりひし形猫' },
+  { rank: 5, label: '6', name: 'マヌルネコ', shape: 'loaf', pattern: 'pallas', radius: 34, aspect: 1.34, fish: 90, pitch: 1.08, blurb: '横広食パン型のもふもふ野生猫' },
+  { rank: 6, label: '7', name: 'サーバル', shape: 'tall', pattern: 'serval', radius: 37, aspect: 0.76, fish: 125, pitch: 1.0, blurb: '超デカ耳＆縦長スリムなハンター' },
+  { rank: 7, label: '8', name: 'チーター', shape: 'stream', pattern: 'cheetah', radius: 41, aspect: 1.3, fish: 170, pitch: 0.92, blurb: '涙ライン＆流線型でするっと転がる' },
+  { rank: 8, label: '9', name: 'ヒョウ', shape: 'cushion', pattern: 'leopard', radius: 46, aspect: 1.14, fish: 230, pitch: 0.84, blurb: '梅花模様のぷっくりクッション型' },
+  { rank: 9, label: '10', name: 'ユキヒョウ', shape: 'cloud', pattern: 'snowleopard', radius: 51, aspect: 1.06, fish: 310, pitch: 0.76, blurb: 'もふもふ大玉！太いしっぽをくわえる' },
+  { rank: 10, label: 'J', name: 'トラ', shape: 'box', pattern: 'tiger', radius: 56, aspect: 1.12, fish: 420, pitch: 0.68, blurb: 'ごっつい角丸ボックス＆額の「王」' },
+  { rank: 11, label: 'Q', name: 'ライオン', shape: 'mane', pattern: 'lion', radius: 63, aspect: 1.0, fish: 560, pitch: 0.6, blurb: 'ギザギザ太陽たてがみの百獣の王' },
+  { rank: 12, label: 'K', name: 'おおねこ様', shape: 'god', pattern: 'god', radius: 72, aspect: 1.0, fish: 800, pitch: 0.52, blurb: '伝説の巨大もふもふ！出現でクリア！' },
 ]
 
 export type TraitId =
@@ -289,7 +302,7 @@ export const TAGS: Record<TagId, TagSpec> = {
     icon: '⚡',
     rarity: 'rare',
     cost: 9,
-    desc: 'まめねこ(A)同士の合体おさかなが 5 倍になる！',
+    desc: 'こねこ(A)同士の合体おさかなが 5 倍になる！',
   },
   friendly_persist: {
     id: 'friendly_persist',

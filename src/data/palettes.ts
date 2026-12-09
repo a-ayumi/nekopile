@@ -51,21 +51,21 @@ export const PALETTES: Record<PaletteId, Palette> = {
     good: '#289465',
     bad: '#d94862',
     cardBg: '#fcf8ee',
-    // All 13 cats strictly harmonized from Riso Sunflower, Vermilion, Mint, Cornflower, Warm Cream & Federal Blue
+    // 13 Felidae All-Stars harmonized in Risograph spot inks
     catColors: [
-      { base: '#fae09e', shade: '#ebb457', accent: '#eb4d3d' }, // A まめねこ (Light Sunflower)
-      { base: '#f5efe1', shade: '#d4cab8', accent: '#1e2e52' }, // 2 くつした (Cream + Federal Blue)
-      { base: '#f79a52', shade: '#db633b', accent: '#c93c2b' }, // 3 ちゃとら (Fluoro Orange)
-      { base: '#f7eedc', shade: '#dfc9ae', accent: '#eb5e38' }, // 4 みけ (Cream + Vermilion + Blue)
-      { base: '#f7ca48', shade: '#de9528', accent: '#cf532d' }, // 5 ながねこ (Sunflower)
-      { base: '#9bbbe3', shade: '#658ac4', accent: '#2b477d' }, // 6 さばとら (Cornflower tint)
-      { base: '#e5d4eb', shade: '#b898cc', accent: '#eb4d3d' }, // 7 ぺるしゃ (Orchid tint)
-      { base: '#e6ae8c', shade: '#c4795c', accent: '#944a38' }, // 8 すこてぃ (Warm Terracotta tint)
-      { base: '#efe0c6', shade: '#ccb08d', accent: '#4a3530' }, // 9 しゃむ (Biscuit + Espresso)
-      { base: '#d95d4a', shade: '#a63638', accent: '#f7f0df' }, // 10 ぼすねこ (Vermilion Red)
-      { base: '#f7cf45', shade: '#de961b', accent: '#eb4d3d' }, // J まねきねこ (Gold Sunflower)
-      { base: '#9e84d6', shade: '#6d54ab', accent: '#f5be2e' }, // Q おうさまねこ (Riso Violet)
-      { base: '#f78bb2', shade: '#d94c82', accent: '#f5be2e' }, // K おおねこ様 (Riso Rose Pink)
+      { base: '#fae09e', shade: '#ebb457', accent: '#eb4d3d' }, // A こねこ
+      { base: '#f5efe1', shade: '#d4cab8', accent: '#1e2e52' }, // 2 くつした
+      { base: '#f7eedc', shade: '#dfc9ae', accent: '#eb5e38' }, // 3 みけねこ
+      { base: '#f7a548', shade: '#db6c36', accent: '#c94028' }, // 4 のびねこ
+      { base: '#f2c8be', shade: '#d9988f', accent: '#eb4d3d' }, // 5 スフィンクス
+      { base: '#c4bfb6', shade: '#999289', accent: '#4a4640' }, // 6 マヌルネコ
+      { base: '#f7cf63', shade: '#de9f38', accent: '#1e2e52' }, // 7 サーバル
+      { base: '#fae084', shade: '#e0ab43', accent: '#1e2e52' }, // 8 チーター
+      { base: '#f2b84b', shade: '#d48628', accent: '#3d281c' }, // 9 ヒョウ
+      { base: '#e4e8f0', shade: '#b5bfd4', accent: '#536280' }, // 10 ユキヒョウ
+      { base: '#f27835', shade: '#cc4a25', accent: '#1e2e52' }, // J トラ
+      { base: '#f7cf63', shade: '#c45b2c', accent: '#eb4d3d' }, // Q ライオン
+      { base: '#f78bb2', shade: '#d94c82', accent: '#f5be2e' }, // K おおねこ様
     ],
   },
 

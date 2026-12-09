@@ -1,4 +1,4 @@
-import { CAT_BREEDS, type TraitId } from '../data/cats'
+import { CAT_BREEDS, type CatShape, type TraitId } from '../data/cats'
 import type { Palette } from '../data/palettes'
 import {
   DANGER_Y,
@@ -19,7 +19,7 @@ export interface DragPreview {
 }
 
 // Deterministic pseudo-random for cartoon "boiling line" jitter (6fps)
-function boil(seed: number, frame: number, amp = 0.9): number {
+function boil(seed: number, frame: number, amp = 0.85): number {
   const s = Math.sin(seed * 12.9898 + frame * 78.233) * 43758.5453
   return ((s - Math.floor(s)) * 2 - 1) * amp
 }
@@ -34,13 +34,13 @@ function traceWobblyCircle(
   ox = 0,
   oy = 0
 ): void {
-  const segs = fluffy ? 20 : 16
+  const segs = fluffy ? 22 : 16
   ctx.beginPath()
   for (let i = 0; i <= segs; i++) {
     const a = (i / segs) * Math.PI * 2
-    const bump = fluffy ? 1 + 0.095 * Math.sin(a * 10) : 1
-    const jx = boil(seed + i * 3.1, frame, 0.85)
-    const jy = boil(seed + i * 5.7, frame, 0.85)
+    const bump = fluffy ? 1 + 0.095 * Math.sin(a * 11) : 1
+    const jx = boil(seed + i * 3.1, frame, 0.8)
+    const jy = boil(seed + i * 5.7, frame, 0.8)
     const x = ox + Math.cos(a) * rx * bump + jx
     const y = oy + Math.sin(a) * ry * bump + jy
     if (i === 0) ctx.moveTo(x, y)
@@ -49,7 +49,27 @@ function traceWobblyCircle(
   ctx.closePath()
 }
 
-function traceWobblyCapsule(
+function traceWobblyRoundRect(
+  ctx: CanvasRenderingContext2D,
+  rx: number,
+  ry: number,
+  cornerRatio: number,
+  seed: number,
+  frame: number,
+  ox = 0,
+  oy = 0
+): void {
+  const r = Math.min(rx, ry) * cornerRatio
+  const x0 = ox - rx
+  const y0 = oy - ry
+  const w = rx * 2
+  const h = ry * 2
+  const j = boil(seed, frame, 0.65)
+  ctx.beginPath()
+  ctx.roundRect(x0 + j, y0 - j * 0.6, w, h, r)
+}
+
+function traceWobblyTriangle(
   ctx: CanvasRenderingContext2D,
   rx: number,
   ry: number,
@@ -58,29 +78,75 @@ function traceWobblyCapsule(
   ox = 0,
   oy = 0
 ): void {
-  const r = Math.min(rx, ry)
-  const straight = Math.max(2, rx - r)
-  const steps = 10
+  // Cute rounded onigiri / riceball silhouette (flat stable bottom!)
+  const j = boil(seed, frame, 0.7)
   ctx.beginPath()
-  for (let i = 0; i <= steps; i++) {
-    const a = -Math.PI / 2 + (i / steps) * Math.PI
-    const x = ox + straight + Math.cos(a) * r + boil(seed + i, frame, 0.7)
-    const y = oy + Math.sin(a) * ry + boil(seed + i + 20, frame, 0.7)
+  ctx.moveTo(ox + j, oy - ry * 1.02)
+  ctx.bezierCurveTo(
+    ox + rx * 0.72,
+    oy - ry * 0.9,
+    ox + rx * 1.12,
+    oy + ry * 0.2,
+    ox + rx * 0.96,
+    oy + ry * 0.78
+  )
+  ctx.quadraticCurveTo(ox + rx * 0.86, oy + ry * 0.98, ox + rx * 0.5, oy + ry * 0.96)
+  ctx.lineTo(ox - rx * 0.5, oy + ry * 0.96)
+  ctx.quadraticCurveTo(ox - rx * 0.86, oy + ry * 0.98, ox - rx * 0.96, oy + ry * 0.78)
+  ctx.bezierCurveTo(
+    ox - rx * 1.12,
+    oy + ry * 0.2,
+    ox - rx * 0.72,
+    oy - ry * 0.9,
+    ox + j,
+    oy - ry * 1.02
+  )
+  ctx.closePath()
+}
+
+function traceWobblyDiamond(
+  ctx: CanvasRenderingContext2D,
+  rx: number,
+  ry: number,
+  seed: number,
+  frame: number,
+  ox = 0,
+  oy = 0
+): void {
+  const j = boil(seed, frame, 0.7)
+  ctx.beginPath()
+  ctx.moveTo(ox + j, oy - ry * 1.04)
+  ctx.quadraticCurveTo(ox + rx * 1.04, oy - ry * 0.12, ox + rx * 0.98, oy + j * 0.5)
+  ctx.quadraticCurveTo(ox + rx * 0.92, oy + ry * 0.35, ox, oy + ry * 1.02)
+  ctx.quadraticCurveTo(ox - rx * 0.92, oy + ry * 0.35, ox - rx * 0.98, oy - j * 0.5)
+  ctx.quadraticCurveTo(ox - rx * 1.04, oy - ry * 0.12, ox + j, oy - ry * 1.04)
+  ctx.closePath()
+}
+
+function traceSunMane(
+  ctx: CanvasRenderingContext2D,
+  r: number,
+  seed: number,
+  frame: number,
+  ox = 0,
+  oy = 0
+): void {
+  const spikes = 16
+  ctx.beginPath()
+  for (let i = 0; i < spikes * 2; i++) {
+    const a = (i / (spikes * 2)) * Math.PI * 2
+    const rad = i % 2 === 0 ? r * 1.06 : r * 0.84
+    const x = ox + Math.cos(a) * rad + boil(seed + i, frame, 0.8)
+    const y = oy + Math.sin(a) * rad + boil(seed + i + 30, frame, 0.8)
     if (i === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
-  }
-  for (let i = 0; i <= steps; i++) {
-    const a = Math.PI / 2 + (i / steps) * Math.PI
-    const x = ox - straight + Math.cos(a) * r + boil(seed + i + 40, frame, 0.7)
-    const y = oy + Math.sin(a) * ry + boil(seed + i + 60, frame, 0.7)
-    ctx.lineTo(x, y)
   }
   ctx.closePath()
 }
 
 function traceBody(
   ctx: CanvasRenderingContext2D,
-  shape: string,
+  shape: CatShape,
   rx: number,
   ry: number,
   seed: number,
@@ -88,10 +154,24 @@ function traceBody(
   ox = 0,
   oy = 0
 ): void {
-  if (shape === 'capsule') {
-    traceWobblyCapsule(ctx, rx, ry, seed, frame, ox, oy)
+  if (shape === 'triangle') {
+    traceWobblyTriangle(ctx, rx, ry, seed, frame, ox, oy)
+  } else if (shape === 'diamond') {
+    traceWobblyDiamond(ctx, rx, ry, seed, frame, ox, oy)
+  } else if (shape === 'capsule' || shape === 'stream') {
+    traceWobblyRoundRect(ctx, rx, ry, 0.96, seed, frame, ox, oy)
+  } else if (shape === 'loaf') {
+    traceWobblyRoundRect(ctx, rx, ry, 0.62, seed, frame, ox, oy)
+  } else if (shape === 'cushion') {
+    traceWobblyRoundRect(ctx, rx, ry, 0.54, seed, frame, ox, oy)
+  } else if (shape === 'box') {
+    traceWobblyRoundRect(ctx, rx, ry, 0.32, seed, frame, ox, oy)
+  } else if (shape === 'tall' || shape === 'egg') {
+    traceWobblyRoundRect(ctx, rx, ry, 0.9, seed, frame, ox, oy)
+  } else if (shape === 'mane') {
+    traceWobblyCircle(ctx, rx * 0.74, ry * 0.74, seed, frame, false, ox, oy)
   } else {
-    traceWobblyCircle(ctx, rx, ry, seed, frame, shape === 'fluffy', ox, oy)
+    traceWobblyCircle(ctx, rx, ry, seed, frame, shape === 'cloud' || shape === 'god', ox, oy)
   }
 }
 
@@ -108,7 +188,6 @@ export function drawCatGraphic(
     expression?: 'normal' | 'happy' | 'surprised' | 'sleepy'
     blink?: boolean
     cratedHands?: number
-    showRank?: boolean
     wiggle?: number
   } = {}
 ): void {
@@ -118,7 +197,7 @@ export function drawCatGraphic(
   const ink = palette.id === 'midnight' ? '#191229' : palette.ink
   const seed = opts.seed ?? rank * 17 + 3
   const expr = opts.expression ?? (eff.has('sleepy') ? 'sleepy' : 'normal')
-  const lineW = Math.max(2.3, Math.min(3.8, rx * 0.092))
+  const lineW = Math.max(2.2, Math.min(3.8, Math.min(rx, ry) * 0.095))
   const wag = Math.sin(frame * 0.55 + seed) * 0.25 + (opts.wiggle ?? 0) * 0.15
 
   ctx.save()
@@ -138,84 +217,48 @@ export function drawCatGraphic(
     ctx.restore()
   }
 
-  // 1. Wiggling cartoon tail (behind body)
-  if (rx >= 15) {
+  // 1. Wiggling cartoon tail (behind body; snow leopard holds tail in front!)
+  if (rx >= 15 && breed.pattern !== 'snowleopard' && breed.pattern !== 'lion') {
     ctx.save()
     const tailDir = seed % 2 === 0 ? 1 : -1
     const tx0 = tailDir * rx * 0.72
-    const ty0 = ry * 0.32
+    const ty0 = ry * 0.34
     const tx1 = tailDir * (rx * 1.18)
-    const ty1 = ry * (0.05 + wag * 0.45)
-    const tx2 = tailDir * (rx * 1.08)
-    const ty2 = -ry * (0.28 - wag * 0.35)
-    // Thick ink stroke then inner fill stroke for hand-drawn tail
+    const ty1 = ry * (0.04 + wag * 0.45)
+    const tx2 = tailDir * (rx * 1.06)
+    const ty2 = -ry * (0.3 - wag * 0.35)
     ctx.beginPath()
     ctx.moveTo(tx0, ty0)
     ctx.quadraticCurveTo(tx1, ty1, tx2, ty2)
     ctx.strokeStyle = ink
-    ctx.lineWidth = Math.max(7, ry * 0.32)
+    ctx.lineWidth = Math.max(6.5, Math.min(rx, ry) * 0.3)
     ctx.stroke()
-    ctx.strokeStyle = breed.pattern === 'siamese' ? col.accent : col.shade
-    ctx.lineWidth = Math.max(3.5, ry * 0.17)
+    ctx.strokeStyle = breed.pattern === 'sphynx' ? col.base : col.shade
+    ctx.lineWidth = Math.max(3.2, Math.min(rx, ry) * 0.15)
     ctx.stroke()
     ctx.restore()
   }
 
-  // 2. Playfully asymmetric hand-drawn ears (Studio Folly goofy charm!)
-  const earSpan = breed.shape === 'capsule' ? rx * 0.44 : rx * 0.56
-  const earY = -ry * 0.72
-  const earH = ry * 0.5
-  const isFold = breed.pattern === 'fold'
-  const animBeat = Math.floor(frame / 3) % 2 // 2-frame cartoon loop
-  const twitch = (seed + animBeat) % 3 === 0 ? 1 : 0
-
-  for (const side of [-1, 1]) {
-    // Deliberate subtle asymmetry between left and right ears
-    const asymTilt = side === 1 ? 0.14 + twitch * 0.08 : -0.06
-    const asymScale = side === 1 ? 1.06 : 0.94
-    const oneEarFold = isFold || (breed.pattern === 'calico' && side === 1)
-
-    ctx.beginPath()
-    if (oneEarFold) {
-      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.05)
-      ctx.quadraticCurveTo(
-        side * (earSpan + rx * 0.3),
-        earY - earH * 0.3,
-        side * (earSpan + rx * 0.2),
-        earY + earH * 0.5
-      )
-      ctx.lineTo(side * earSpan * 0.84, earY + earH * 0.36)
-    } else {
-      const tipX =
-        side * (earSpan + rx * (0.14 + asymTilt)) + boil(seed + side * 7, frame, 0.75)
-      const tipY = earY - earH * asymScale + boil(seed + side * 11, frame, 0.75)
-      ctx.moveTo(side * earSpan * 0.34, earY + ry * 0.12)
-      ctx.lineTo(tipX, tipY)
-      ctx.lineTo(side * (earSpan + rx * 0.25), earY + ry * 0.35)
-    }
-    ctx.closePath()
-    ctx.fillStyle =
-      breed.pattern === 'siamese' || breed.pattern === 'bicolor' ? col.accent : col.base
+  // 1.5 Lion's jagged sun-burst mane (behind face!)
+  if (breed.pattern === 'lion') {
+    ctx.save()
+    traceSunMane(ctx, rx, seed, frame, 2.2, 2.0)
+    ctx.fillStyle = '#c45b2c'
     ctx.fill()
-    ctx.lineWidth = lineW
+    traceSunMane(ctx, rx, seed, frame, 0, 0)
+    ctx.lineWidth = lineW * 1.05
     ctx.strokeStyle = ink
     ctx.stroke()
-
-    if (!oneEarFold && rx > 14) {
-      ctx.beginPath()
-      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.07)
-      ctx.lineTo(side * (earSpan + rx * (0.09 + asymTilt * 0.6)), earY - earH * 0.55 * asymScale)
-      ctx.lineTo(side * (earSpan + rx * 0.14), earY + ry * 0.17)
-      ctx.closePath()
-      ctx.fillStyle = '#ff9bb8'
-      ctx.fill()
-    }
+    ctx.restore()
   }
+
+  // 2. Breed-distinctive Ears!
+  drawBreedEars(ctx, breed.pattern, breed.shape, rx, ry, col, ink, lineW, seed, frame)
 
   // 3. Body Fill with authentic Risograph Off-Register offset (+2.1, +1.8)
   ctx.save()
   traceBody(ctx, breed.shape, rx, ry, seed, frame, 2.1, 1.8)
-  ctx.fillStyle = col.base
+  ctx.fillStyle = breed.pattern === 'lion' ? '#f7cf63' : col.base
   ctx.fill()
 
   // Clip patterns & hue-shifted shading inside the body
@@ -223,16 +266,16 @@ export function drawCatGraphic(
   traceBody(ctx, breed.shape, rx, ry, seed, frame, 0, 0)
   ctx.clip()
 
-  // Hue-shifted bottom crescent shading (Risograph overprint feel)
-  ctx.fillStyle = col.shade
+  // Hue-shifted bottom crescent shading
+  ctx.fillStyle = breed.pattern === 'lion' ? '#e3a53b' : col.shade
   ctx.beginPath()
   ctx.ellipse(rx * 0.08, ry * 0.68, rx * 1.15, ry * 0.62, -0.06, 0, Math.PI * 2)
   ctx.fill()
 
-  // Risograph subtle halftone stipple dots in the shaded lower belly
+  // Risograph subtle halftone stipple dots
   if (rx >= 20) {
     ctx.fillStyle = col.accent
-    ctx.globalAlpha = 0.16
+    ctx.globalAlpha = 0.14
     for (let dy = ry * 0.28; dy < ry * 0.95; dy += 6.5) {
       for (let dx = -rx * 0.8; dx <= rx * 0.8; dx += 6.5) {
         ctx.beginPath()
@@ -244,96 +287,20 @@ export function drawCatGraphic(
   }
 
   // Warm cream top-left specular highlight
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)'
   ctx.beginPath()
-  ctx.ellipse(-rx * 0.3, -ry * 0.44, rx * 0.28, ry * 0.15, -0.35, 0, Math.PI * 2)
+  ctx.ellipse(-rx * 0.28, -ry * 0.44, rx * 0.26, ry * 0.14, -0.35, 0, Math.PI * 2)
   ctx.fill()
 
   // Breed-specific fur markings
-  if (breed.pattern === 'bicolor') {
-    ctx.fillStyle = col.accent
-    ctx.beginPath()
-    ctx.ellipse(-rx * 0.55, -ry * 0.65, rx * 0.72, ry * 0.68, -0.25, 0, Math.PI * 2)
-    ctx.ellipse(rx * 0.55, -ry * 0.65, rx * 0.72, ry * 0.68, 0.25, 0, Math.PI * 2)
-    ctx.fill()
-  } else if (breed.pattern === 'tabby' || breed.pattern === 'silver' || breed.pattern === 'long') {
-    ctx.strokeStyle = col.accent
-    ctx.lineWidth = Math.max(2, ry * 0.11)
-    for (const dx of [-0.22, 0, 0.22]) {
-      ctx.beginPath()
-      ctx.moveTo(rx * dx, -ry * 0.96)
-      ctx.lineTo(rx * dx * 0.75, -ry * 0.48)
-      ctx.stroke()
-    }
-    if (breed.pattern !== 'long') {
-      for (const side of [-1, 1]) {
-        ctx.beginPath()
-        ctx.moveTo(side * rx * 0.98, -ry * 0.12)
-        ctx.lineTo(side * rx * 0.64, -ry * 0.06)
-        ctx.moveTo(side * rx * 0.96, ry * 0.18)
-        ctx.lineTo(side * rx * 0.66, ry * 0.2)
-        ctx.stroke()
-      }
-    }
-  } else if (breed.pattern === 'calico') {
-    ctx.fillStyle = col.accent
-    ctx.beginPath()
-    ctx.ellipse(-rx * 0.52, -ry * 0.48, rx * 0.55, ry * 0.45, 0.3, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#332736'
-    ctx.beginPath()
-    ctx.ellipse(rx * 0.56, -ry * 0.35, rx * 0.48, ry * 0.4, -0.4, 0, Math.PI * 2)
-    ctx.fill()
-  } else if (breed.pattern === 'siamese') {
-    ctx.fillStyle = col.accent
-    ctx.beginPath()
-    ctx.ellipse(0, ry * 0.02, rx * 0.44, ry * 0.34, 0, 0, Math.PI * 2)
-    ctx.fill()
-  } else if (breed.pattern === 'boss') {
-    // Bandage on forehead
-    ctx.fillStyle = col.accent
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 1.9
-    ctx.save()
-    ctx.translate(rx * 0.24, -ry * 0.46)
-    ctx.rotate(0.26)
-    ctx.fillRect(-rx * 0.24, -ry * 0.09, rx * 0.48, ry * 0.18)
-    ctx.strokeRect(-rx * 0.24, -ry * 0.09, rx * 0.48, ry * 0.18)
-    ctx.restore()
-  } else if (breed.pattern === 'maneki') {
-    ctx.fillStyle = col.accent
-    ctx.fillRect(-rx, ry * 0.42, rx * 2, ry * 0.22)
-    ctx.fillStyle = '#ffd24c'
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(0, ry * 0.6, ry * 0.16, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-  } else if (breed.pattern === 'fluff') {
-    // Cute red neck bow
-    ctx.fillStyle = col.accent
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 1.8
-    ctx.beginPath()
-    ctx.moveTo(0, ry * 0.5)
-    ctx.lineTo(-rx * 0.22, ry * 0.36)
-    ctx.lineTo(-rx * 0.22, ry * 0.64)
-    ctx.closePath()
-    ctx.moveTo(0, ry * 0.5)
-    ctx.lineTo(rx * 0.22, ry * 0.36)
-    ctx.lineTo(rx * 0.22, ry * 0.64)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
+  drawBreedMarkings(ctx, breed.pattern, rx, ry, col, ink)
 
   // Rosy cheeks
-  ctx.fillStyle = eff.has('friendly') ? 'rgba(255, 76, 132, 0.55)' : 'rgba(255, 120, 148, 0.36)'
-  const cheekX = Math.min(rx * 0.46, ry * 0.55)
+  ctx.fillStyle = eff.has('friendly') ? 'rgba(255, 76, 132, 0.55)' : 'rgba(255, 120, 148, 0.34)'
+  const cheekX = Math.min(rx * 0.44, ry * 0.52)
   ctx.beginPath()
-  ctx.ellipse(-cheekX, ry * 0.11, ry * 0.16, ry * 0.095, 0, 0, Math.PI * 2)
-  ctx.ellipse(cheekX, ry * 0.11, ry * 0.16, ry * 0.095, 0, 0, Math.PI * 2)
+  ctx.ellipse(-cheekX, ry * 0.12, ry * 0.14, ry * 0.085, 0, 0, Math.PI * 2)
+  ctx.ellipse(cheekX, ry * 0.12, ry * 0.14, ry * 0.085, 0, 0, Math.PI * 2)
   ctx.fill()
 
   ctx.restore() // end clip
@@ -345,30 +312,13 @@ export function drawCatGraphic(
   ctx.stroke()
   ctx.restore()
 
-  // 5. Little cartoon paws (give whole-body creature charm!)
-  const pawR = Math.max(3.6, Math.min(9.5, ry * 0.2))
-  const pawWiggle = (opts.wiggle ?? 0) * 2.5
-  const pawColor = breed.pattern === 'bicolor' ? '#ffffff' : col.base
-  if (breed.pattern === 'maneki') {
-    // Raised beckoning paw!
-    ctx.save()
-    ctx.translate(rx * 0.68, -ry * 0.22 + Math.sin(frame * 0.6) * 2)
-    ctx.rotate(-0.35)
-    ctx.fillStyle = pawColor
-    ctx.strokeStyle = ink
-    ctx.lineWidth = lineW * 0.85
-    ctx.beginPath()
-    ctx.ellipse(0, 0, pawR * 0.9, pawR * 1.2, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = '#ff9bb8'
-    ctx.beginPath()
-    ctx.arc(0, -pawR * 0.2, pawR * 0.35, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-  } else if (rx >= 15) {
-    const pawX = breed.shape === 'capsule' ? rx * 0.62 : rx * 0.44
-    const pawY = ry * 0.78
+  // 5. Little cartoon paws
+  if (rx >= 15 && breed.pattern !== 'lion') {
+    const pawR = Math.max(3.5, Math.min(9, Math.min(rx, ry) * 0.2))
+    const pawWiggle = (opts.wiggle ?? 0) * 2.4
+    const pawColor = breed.pattern === 'bicolor' ? '#ffffff' : col.base
+    const pawX = breed.shape === 'capsule' ? rx * 0.62 : breed.shape === 'tall' ? rx * 0.42 : rx * 0.44
+    const pawY = ry * 0.8
     for (const side of [-1, 1]) {
       ctx.save()
       ctx.translate(side * pawX, pawY + side * pawWiggle)
@@ -376,18 +326,18 @@ export function drawCatGraphic(
       ctx.strokeStyle = ink
       ctx.lineWidth = lineW * 0.85
       ctx.beginPath()
-      ctx.ellipse(0, 0, pawR * 1.05, pawR * 0.78, side * 0.15, 0, Math.PI * 2)
+      ctx.ellipse(0, 0, pawR * 1.05, pawR * 0.76, side * 0.15, 0, Math.PI * 2)
       ctx.fill()
       ctx.stroke()
       ctx.restore()
     }
   }
 
-  // 6. Crown for Queen / King
-  if (breed.pattern === 'king' || breed.pattern === 'god') {
+  // 6. Crown for God Cat (K)
+  if (breed.pattern === 'god') {
     ctx.save()
-    const cw = rx * 0.52
-    const ch = ry * 0.34
+    const cw = rx * 0.54
+    const ch = ry * 0.35
     ctx.translate(0, -ry * 0.86)
     ctx.beginPath()
     ctx.moveTo(-cw * 0.5, 0)
@@ -406,23 +356,42 @@ export function drawCatGraphic(
     ctx.restore()
   }
 
-  // 7. Distinct Personality Face per Breed!
+  // 7. Distinct Personality Face per Felidae Breed!
   drawBreedFace(ctx, breed.pattern, rx, ry, ink, expr, !!opts.blink)
+
+  // Snow Leopard signature: holding its big fluffy tail in its mouth!
+  if (breed.pattern === 'snowleopard') {
+    ctx.save()
+    ctx.fillStyle = col.base
+    ctx.strokeStyle = ink
+    ctx.lineWidth = lineW * 0.9
+    ctx.beginPath()
+    ctx.ellipse(rx * 0.32, ry * 0.32, rx * 0.42, ry * 0.19, 0.25, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    // Tail spots
+    ctx.fillStyle = col.shade
+    ctx.beginPath()
+    ctx.arc(rx * 0.36, ry * 0.31, ry * 0.06, 0, Math.PI * 2)
+    ctx.arc(rx * 0.54, ry * 0.36, ry * 0.055, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
 
   // 8. Cardboard box overlay for Crated (ダンボール)
   if ((opts.cratedHands ?? 0) > 0 || (opts.cratedHands === undefined && eff.has('crated'))) {
     ctx.save()
     const bw = rx * 1.76
-    const bh = ry * 1.16
+    const bh = ry * 1.12
     ctx.fillStyle = '#d9a56c'
     ctx.strokeStyle = ink
     ctx.lineWidth = lineW * 0.95
     ctx.beginPath()
-    ctx.roundRect(-bw / 2, ry * 0.04, bw, bh * 0.88, 5)
+    ctx.roundRect(-bw / 2, ry * 0.06, bw, bh * 0.86, 5)
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = '#faedcd'
-    ctx.fillRect(-bw * 0.13, ry * 0.04, bw * 0.26, bh * 0.38)
+    ctx.fillRect(-bw * 0.13, ry * 0.06, bw * 0.26, bh * 0.36)
     ctx.restore()
   }
 
@@ -445,26 +414,280 @@ export function drawCatGraphic(
     ctx.fillText('Zzz', rx * 0.66, -ry * 0.55 + Math.sin(frame * 0.3) * 2)
   }
 
-  // Rank sticker badge on yard cats
-  if (opts.showRank && rx >= 16) {
-    const badgeR = Math.max(8, Math.min(11.5, ry * 0.27))
-    const bx = 0
-    const by = ry * 0.63
-    ctx.fillStyle = '#fffdf8'
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 2.1
-    ctx.beginPath()
-    ctx.arc(bx, by, badgeR, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = ink
-    ctx.font = `900 ${Math.round(badgeR * 1.22)}px "Hiragino Maru Gothic ProN", "Nunito", sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(breed.label, bx, by + 0.5)
+  ctx.restore()
+}
+
+function drawBreedEars(
+  ctx: CanvasRenderingContext2D,
+  pattern: string,
+  shape: CatShape,
+  rx: number,
+  ry: number,
+  col: { base: string; shade: string; accent: string },
+  ink: string,
+  lineW: number,
+  seed: number,
+  frame: number
+): void {
+  const animBeat = Math.floor(frame / 3) % 2
+  const twitch = (seed + animBeat) % 3 === 0 ? 1 : 0
+
+  // Pallas's Cat (マヌルネコ): low-set tiny rounded ears on sides!
+  if (pattern === 'pallas') {
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.arc(side * rx * 0.78, -ry * 0.58, ry * 0.24, 0, Math.PI * 2)
+      ctx.fillStyle = col.base
+      ctx.fill()
+      ctx.lineWidth = lineW
+      ctx.strokeStyle = ink
+      ctx.stroke()
+    }
+    return
   }
 
-  ctx.restore()
+  // Serval (サーバル): HUGE iconic rounded radar ears!
+  if (pattern === 'serval') {
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.translate(side * rx * 0.44, -ry * 0.98)
+      ctx.rotate(side * (0.14 + twitch * 0.06))
+      ctx.beginPath()
+      ctx.ellipse(0, 0, rx * 0.34, ry * 0.42, 0, 0, Math.PI * 2)
+      ctx.fillStyle = col.base
+      ctx.fill()
+      ctx.lineWidth = lineW
+      ctx.strokeStyle = ink
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.ellipse(0, ry * 0.04, rx * 0.16, ry * 0.24, 0, 0, Math.PI * 2)
+      ctx.fillStyle = '#ff9bb8'
+      ctx.fill()
+      ctx.restore()
+    }
+    return
+  }
+
+  // Big cats (Lion / Tiger / Leopard / Snow Leopard / Cheetah): rounded wildcat ears!
+  if (
+    pattern === 'lion' ||
+    pattern === 'tiger' ||
+    pattern === 'leopard' ||
+    pattern === 'snowleopard' ||
+    pattern === 'cheetah'
+  ) {
+    const earR = Math.min(rx, ry) * (pattern === 'lion' ? 0.19 : 0.22)
+    const ex = pattern === 'lion' ? rx * 0.52 : rx * 0.62
+    const ey = pattern === 'lion' ? -ry * 0.56 : -ry * 0.78
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.arc(side * ex, ey, earR, 0, Math.PI * 2)
+      ctx.fillStyle = pattern === 'lion' ? '#f7cf63' : col.base
+      ctx.fill()
+      ctx.lineWidth = lineW
+      ctx.strokeStyle = ink
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(side * ex, ey, earR * 0.48, 0, Math.PI * 2)
+      ctx.fillStyle = pattern === 'tiger' || pattern === 'cheetah' ? ink : '#ff9bb8'
+      ctx.fill()
+    }
+    return
+  }
+
+  // Sphynx: giant pointy bat-like ears!
+  if (pattern === 'sphynx') {
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(side * rx * 0.25, -ry * 0.68)
+      ctx.lineTo(side * (rx * 1.18), -ry * 1.18 + twitch * 2)
+      ctx.lineTo(side * rx * 0.78, -ry * 0.18)
+      ctx.closePath()
+      ctx.fillStyle = col.base
+      ctx.fill()
+      ctx.lineWidth = lineW
+      ctx.strokeStyle = ink
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(side * rx * 0.4, -ry * 0.62)
+      ctx.lineTo(side * rx * 0.96, -ry * 0.98)
+      ctx.lineTo(side * rx * 0.68, -ry * 0.34)
+      ctx.closePath()
+      ctx.fillStyle = '#ff9bb8'
+      ctx.fill()
+    }
+    return
+  }
+
+  // Domestic cats (Kitten, Bicolor, Calico, Longtabby, God) — playfully asymmetric!
+  const earSpan = shape === 'capsule' ? rx * 0.42 : rx * 0.54
+  const earY = -ry * 0.72
+  const earH = ry * 0.48
+
+  for (const side of [-1, 1]) {
+    const asymTilt = side === 1 ? 0.14 + twitch * 0.08 : -0.06
+    const asymScale = side === 1 ? 1.06 : 0.94
+    const oneEarFold = pattern === 'calico' && side === 1
+
+    ctx.beginPath()
+    if (oneEarFold) {
+      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.05)
+      ctx.quadraticCurveTo(
+        side * (earSpan + rx * 0.3),
+        earY - earH * 0.3,
+        side * (earSpan + rx * 0.2),
+        earY + earH * 0.5
+      )
+      ctx.lineTo(side * earSpan * 0.84, earY + earH * 0.36)
+    } else {
+      const tipX = side * (earSpan + rx * (0.14 + asymTilt)) + boil(seed + side * 7, frame, 0.7)
+      const tipY = earY - earH * asymScale + boil(seed + side * 11, frame, 0.7)
+      ctx.moveTo(side * earSpan * 0.34, earY + ry * 0.12)
+      ctx.lineTo(tipX, tipY)
+      ctx.lineTo(side * (earSpan + rx * 0.25), earY + ry * 0.35)
+    }
+    ctx.closePath()
+    ctx.fillStyle = pattern === 'bicolor' ? col.accent : col.base
+    ctx.fill()
+    ctx.lineWidth = lineW
+    ctx.strokeStyle = ink
+    ctx.stroke()
+
+    if (!oneEarFold && rx > 14) {
+      ctx.beginPath()
+      ctx.moveTo(side * earSpan * 0.48, earY + ry * 0.07)
+      ctx.lineTo(side * (earSpan + rx * (0.09 + asymTilt * 0.6)), earY - earH * 0.55 * asymScale)
+      ctx.lineTo(side * (earSpan + rx * 0.14), earY + ry * 0.17)
+      ctx.closePath()
+      ctx.fillStyle = '#ff9bb8'
+      ctx.fill()
+    }
+  }
+}
+
+function drawBreedMarkings(
+  ctx: CanvasRenderingContext2D,
+  pattern: string,
+  rx: number,
+  ry: number,
+  col: { base: string; shade: string; accent: string },
+  ink: string
+): void {
+  if (pattern === 'bicolor') {
+    ctx.fillStyle = col.accent
+    ctx.beginPath()
+    ctx.ellipse(-rx * 0.55, -ry * 0.65, rx * 0.72, ry * 0.68, -0.25, 0, Math.PI * 2)
+    ctx.ellipse(rx * 0.55, -ry * 0.65, rx * 0.72, ry * 0.68, 0.25, 0, Math.PI * 2)
+    ctx.fill()
+  } else if (pattern === 'calico') {
+    ctx.fillStyle = col.accent
+    ctx.beginPath()
+    ctx.ellipse(-rx * 0.52, -ry * 0.48, rx * 0.55, ry * 0.45, 0.3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#2b2438'
+    ctx.beginPath()
+    ctx.ellipse(rx * 0.56, -ry * 0.35, rx * 0.48, ry * 0.4, -0.4, 0, Math.PI * 2)
+    ctx.fill()
+  } else if (pattern === 'longtabby') {
+    ctx.strokeStyle = col.accent
+    ctx.lineWidth = Math.max(2.2, ry * 0.12)
+    for (const dx of [-0.36, -0.12, 0.12, 0.36]) {
+      ctx.beginPath()
+      ctx.moveTo(rx * dx, -ry * 0.98)
+      ctx.lineTo(rx * dx, -ry * 0.48)
+      ctx.stroke()
+    }
+  } else if (pattern === 'sphynx') {
+    // Signature cute forehead wrinkles!
+    ctx.strokeStyle = col.shade
+    ctx.lineWidth = 2.2
+    for (const dy of [-0.52, -0.4, -0.28]) {
+      ctx.beginPath()
+      ctx.moveTo(-rx * 0.28, ry * dy)
+      ctx.quadraticCurveTo(0, ry * (dy - 0.06), rx * 0.28, ry * dy)
+      ctx.stroke()
+    }
+  } else if (pattern === 'pallas') {
+    // Pallas's cat forehead dots + fluffy cheek stripes
+    ctx.fillStyle = ink
+    ctx.globalAlpha = 0.45
+    for (const [dx, dy] of [[-0.25, -0.58], [0, -0.62], [0.25, -0.58], [-0.15, -0.45], [0.15, -0.45]]) {
+      ctx.beginPath()
+      ctx.arc(rx * dx, ry * dy, 2.3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 2.2
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(side * rx * 0.92, ry * 0.02)
+      ctx.lineTo(side * rx * 0.55, ry * 0.08)
+      ctx.moveTo(side * rx * 0.9, ry * 0.22)
+      ctx.lineTo(side * rx * 0.58, ry * 0.25)
+      ctx.stroke()
+    }
+  } else if (pattern === 'serval' || pattern === 'cheetah') {
+    ctx.fillStyle = ink
+    ctx.globalAlpha = 0.72
+    const spots =
+      pattern === 'serval'
+        ? [[-0.55, -0.5], [0.52, -0.45], [-0.6, 0.35], [0.58, 0.4], [0, -0.68], [-0.3, 0.6], [0.32, 0.62]]
+        : [[-0.62, -0.45], [0.6, -0.42], [-0.72, 0.1], [0.7, 0.14], [-0.45, 0.55], [0.48, 0.52], [0, -0.64]]
+    const sr = pattern === 'serval' ? 3.5 : 2.6
+    for (const [dx, dy] of spots) {
+      ctx.beginPath()
+      ctx.arc(rx * dx, ry * dy, sr, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  } else if (pattern === 'leopard' || pattern === 'snowleopard') {
+    // Rosette rings!
+    ctx.strokeStyle = pattern === 'snowleopard' ? col.shade : ink
+    ctx.lineWidth = 2.4
+    ctx.globalAlpha = pattern === 'snowleopard' ? 0.8 : 0.65
+    const rosettes = [
+      [-0.58, -0.45],
+      [0.56, -0.42],
+      [-0.65, 0.22],
+      [0.64, 0.2],
+      [0, -0.64],
+      [-0.35, 0.62],
+    ]
+    for (const [dx, dy] of rosettes) {
+      ctx.beginPath()
+      ctx.arc(rx * dx, ry * dy, Math.max(4, rx * 0.11), 0.3, Math.PI * 1.75)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+  } else if (pattern === 'tiger') {
+    // Bold tiger stripes + "王" kanji on forehead!
+    ctx.strokeStyle = ink
+    ctx.lineWidth = Math.max(3, rx * 0.085)
+    for (const side of [-1, 1]) {
+      for (const dy of [-0.35, 0.0, 0.35]) {
+        ctx.beginPath()
+        ctx.moveTo(side * rx * 1.02, ry * dy)
+        ctx.lineTo(side * rx * 0.58, ry * (dy + 0.06))
+        ctx.stroke()
+      }
+    }
+    // Forehead "王" mark
+    ctx.lineWidth = Math.max(2.2, rx * 0.05)
+    const wy = -ry * 0.58
+    const ww = rx * 0.22
+    const wh = ry * 0.22
+    ctx.beginPath()
+    ctx.moveTo(-ww, wy - wh * 0.5)
+    ctx.lineTo(ww, wy - wh * 0.5)
+    ctx.moveTo(-ww * 0.8, wy)
+    ctx.lineTo(ww * 0.8, wy)
+    ctx.moveTo(-ww, wy + wh * 0.5)
+    ctx.lineTo(ww, wy + wh * 0.5)
+    ctx.moveTo(0, wy - wh * 0.5)
+    ctx.lineTo(0, wy + wh * 0.5)
+    ctx.stroke()
+  }
 }
 
 function drawBreedFace(
@@ -476,14 +699,31 @@ function drawBreedFace(
   expr: 'normal' | 'happy' | 'surprised' | 'sleepy',
   blink: boolean
 ): void {
+  const faceScale = pattern === 'lion' ? 0.72 : 1.0
+  const frx = rx * faceScale
+  const fry = ry * faceScale
   const eyeSpan =
-    pattern === 'long' ? Math.min(rx * 0.36, ry * 0.52) : Math.min(rx * 0.33, ry * 0.37)
-  const eyeY = -ry * 0.08
-  const eyeR = Math.max(2.1, Math.min(5.2, ry * 0.125))
+    pattern === 'longtabby' ? Math.min(frx * 0.36, fry * 0.52) : Math.min(frx * 0.34, fry * 0.38)
+  const eyeY = -fry * 0.08
+  const eyeR = Math.max(2.1, Math.min(5.2, fry * 0.13))
 
   ctx.strokeStyle = ink
   ctx.fillStyle = ink
-  ctx.lineWidth = Math.max(1.9, ry * 0.075)
+  ctx.lineWidth = Math.max(1.9, fry * 0.075)
+
+  // Cheetah signature black tear marks!
+  if (pattern === 'cheetah') {
+    ctx.save()
+    ctx.strokeStyle = ink
+    ctx.lineWidth = Math.max(2.4, fry * 0.075)
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.moveTo(side * (eyeSpan - eyeR * 0.3), eyeY + eyeR * 0.6)
+      ctx.quadraticCurveTo(side * (eyeSpan * 0.7), fry * 0.15, side * (eyeSpan * 0.45), fry * 0.3)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
 
   for (const side of [-1, 1]) {
     const ex = side * eyeSpan
@@ -491,23 +731,23 @@ function drawBreedFace(
       ctx.beginPath()
       ctx.arc(ex, eyeY + 1, eyeR * 0.9, 0.15 * Math.PI, 0.85 * Math.PI)
       ctx.stroke()
-    } else if (expr === 'happy' || pattern === 'tabby' || pattern === 'maneki' || pattern === 'god') {
+    } else if (expr === 'happy' || pattern === 'god') {
       ctx.beginPath()
       ctx.arc(ex, eyeY + 2, eyeR * 0.95, 1.15 * Math.PI, 1.85 * Math.PI)
       ctx.stroke()
-    } else if (expr === 'surprised' || pattern === 'fold') {
-      // Wide cute surprised/kyoton eyes
+    } else if (expr === 'surprised' || pattern === 'pallas') {
+      // Pallas's cat iconic wide round staring eyes!
       ctx.beginPath()
-      ctx.arc(ex, eyeY, eyeR * 1.25, 0, Math.PI * 2)
-      ctx.fillStyle = '#ffffff'
+      ctx.arc(ex, eyeY, eyeR * 1.35, 0, Math.PI * 2)
+      ctx.fillStyle = '#ffe566'
       ctx.fill()
       ctx.stroke()
       ctx.beginPath()
-      ctx.arc(ex, eyeY, eyeR * 0.5, 0, Math.PI * 2)
+      ctx.arc(ex, eyeY, eyeR * 0.52, 0, Math.PI * 2)
       ctx.fillStyle = ink
       ctx.fill()
-    } else if (pattern === 'calico' || pattern === 'king') {
-      // Half-lidded aloof "jitome" eyes!
+    } else if (pattern === 'calico' || pattern === 'lion') {
+      // Aloof half-lidded eyes
       ctx.beginPath()
       ctx.arc(ex, eyeY, eyeR, 0, Math.PI)
       ctx.fillStyle = ink
@@ -516,47 +756,29 @@ function drawBreedFace(
       ctx.moveTo(ex - eyeR * 1.25, eyeY)
       ctx.lineTo(ex + eyeR * 1.25, eyeY)
       ctx.stroke()
-    } else if (pattern === 'fluff') {
-      // Chic closed line eyes (おすまし糸目)
+    } else if (pattern === 'tiger' || pattern === 'leopard') {
+      // Confident wildcat angled eyes
       ctx.beginPath()
-      ctx.moveTo(ex - eyeR, eyeY + 1)
-      ctx.quadraticCurveTo(ex, eyeY - eyeR * 0.7, ex + eyeR, eyeY + 1)
-      ctx.stroke()
-    } else if (pattern === 'boss') {
-      // Fierce angled eyes
-      ctx.beginPath()
-      ctx.arc(ex, eyeY + 1, eyeR * 0.9, 0, Math.PI * 2)
+      ctx.arc(ex, eyeY + 1, eyeR * 0.95, 0, Math.PI * 2)
       ctx.fillStyle = ink
       ctx.fill()
       ctx.beginPath()
-      ctx.moveTo(ex - side * eyeR * 1.3, eyeY - eyeR * 0.6)
-      ctx.lineTo(ex + side * eyeR * 1.2, eyeY - eyeR * 1.35)
+      ctx.moveTo(ex - side * eyeR * 1.3, eyeY - eyeR * 0.55)
+      ctx.lineTo(ex + side * eyeR * 1.2, eyeY - eyeR * 1.3)
       ctx.stroke()
-    } else if (pattern === 'siamese') {
-      // Elegant blue eyes
+    } else if (pattern === 'sphynx') {
+      // Big alien-cute glossy eyes
       ctx.beginPath()
-      ctx.ellipse(ex, eyeY, eyeR * 1.15, eyeR * 0.9, side * -0.15, 0, Math.PI * 2)
-      ctx.fillStyle = '#38a8e8'
+      ctx.ellipse(ex, eyeY, eyeR * 1.2, eyeR * 0.95, side * -0.15, 0, Math.PI * 2)
+      ctx.fillStyle = '#4ec4e8'
       ctx.fill()
       ctx.stroke()
       ctx.fillStyle = ink
       ctx.beginPath()
-      ctx.ellipse(ex, eyeY, eyeR * 0.35, eyeR * 0.72, 0, 0, Math.PI * 2)
-      ctx.fill()
-    } else if (pattern === 'silver') {
-      // Cool sanpaku eyes
-      ctx.beginPath()
-      ctx.arc(ex, eyeY, eyeR * 1.15, 0, Math.PI * 2)
-      ctx.fillStyle = '#ffffff'
-      ctx.fill()
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.arc(ex, eyeY - eyeR * 0.25, eyeR * 0.55, 0, Math.PI * 2)
-      ctx.fillStyle = ink
+      ctx.arc(ex, eyeY, eyeR * 0.45, 0, Math.PI * 2)
       ctx.fill()
     } else {
-      // Classic cute glossy bean eyes
-      const r = pattern === 'long' ? eyeR * 0.78 : eyeR
+      const r = pattern === 'longtabby' ? eyeR * 0.8 : eyeR
       ctx.beginPath()
       ctx.arc(ex, eyeY, r, 0, Math.PI * 2)
       ctx.fillStyle = ink
@@ -569,59 +791,43 @@ function drawBreedFace(
   }
 
   // Mouth
-  const mouthY = ry * 0.1
-  const mouthW = Math.max(3, ry * 0.145)
+  const mouthY = fry * 0.12
+  const mouthW = Math.max(3, fry * 0.15)
   ctx.strokeStyle = ink
-  ctx.lineWidth = Math.max(1.8, ry * 0.065)
-  if (pattern === 'boss') {
-    // Smirk with tiny fang
-    ctx.beginPath()
-    ctx.moveTo(-mouthW, mouthY + 1)
-    ctx.quadraticCurveTo(0, mouthY + mouthW * 0.5, mouthW, mouthY - 1)
-    ctx.stroke()
-    ctx.fillStyle = '#ffffff'
-    ctx.beginPath()
-    ctx.moveTo(mouthW * 0.35, mouthY + 1)
-    ctx.lineTo(mouthW * 0.6, mouthY + mouthW * 0.7)
-    ctx.lineTo(mouthW * 0.85, mouthY)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  } else {
-    // Classic ":3" mouth
-    ctx.beginPath()
-    ctx.moveTo(-mouthW, mouthY)
-    ctx.quadraticCurveTo(-mouthW * 0.5, mouthY + mouthW * 0.72, 0, mouthY + mouthW * 0.12)
-    ctx.quadraticCurveTo(mouthW * 0.5, mouthY + mouthW * 0.72, mouthW, mouthY)
-    ctx.stroke()
+  ctx.lineWidth = Math.max(1.8, fry * 0.068)
+  ctx.beginPath()
+  ctx.moveTo(-mouthW, mouthY)
+  ctx.quadraticCurveTo(-mouthW * 0.5, mouthY + mouthW * 0.72, 0, mouthY + mouthW * 0.12)
+  ctx.quadraticCurveTo(mouthW * 0.5, mouthY + mouthW * 0.72, mouthW, mouthY)
+  ctx.stroke()
 
-    // Goofy pink blep tongue for playful breeds!
-    if (pattern === 'solid' || pattern === 'tabby' || pattern === 'long') {
-      ctx.fillStyle = '#ff6b91'
-      ctx.beginPath()
-      ctx.ellipse(mouthW * 0.18, mouthY + mouthW * 0.55, mouthW * 0.36, mouthW * 0.44, 0.15, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.lineWidth = Math.max(1.3, ry * 0.05)
-      ctx.stroke()
-    }
+  // Goofy pink blep tongue on playful breeds
+  if (pattern === 'kitten' || pattern === 'longtabby' || pattern === 'serval') {
+    ctx.fillStyle = '#ff6b91'
+    ctx.beginPath()
+    ctx.ellipse(mouthW * 0.18, mouthY + mouthW * 0.55, mouthW * 0.36, mouthW * 0.44, 0.15, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.lineWidth = Math.max(1.3, fry * 0.05)
+    ctx.stroke()
   }
 
-  // Pink nose
-  ctx.fillStyle = '#ff7092'
+  // Nose (wider wildcat nose for lion/tiger!)
+  ctx.fillStyle = pattern === 'lion' || pattern === 'tiger' ? '#c94c4c' : '#ff7092'
   ctx.beginPath()
-  ctx.arc(0, mouthY - mouthW * 0.28, Math.max(1.6, ry * 0.062), 0, Math.PI * 2)
+  const noseR = pattern === 'lion' || pattern === 'tiger' ? fry * 0.095 : fry * 0.065
+  ctx.ellipse(0, mouthY - mouthW * 0.28, noseR * 1.25, noseR * 0.85, 0, 0, Math.PI * 2)
   ctx.fill()
 
   // Whiskers
-  if (rx >= 18) {
+  if (frx >= 18) {
     ctx.strokeStyle = ink
     ctx.lineWidth = 1.6
     for (const side of [-1, 1]) {
       ctx.beginPath()
-      ctx.moveTo(side * rx * 0.56, ry * 0.03)
-      ctx.lineTo(side * rx * 0.92, -ry * 0.02)
-      ctx.moveTo(side * rx * 0.56, ry * 0.18)
-      ctx.lineTo(side * rx * 0.9, ry * 0.24)
+      ctx.moveTo(side * frx * 0.54, fry * 0.04)
+      ctx.lineTo(side * frx * 0.88, -fry * 0.02)
+      ctx.moveTo(side * frx * 0.54, fry * 0.18)
+      ctx.lineTo(side * frx * 0.86, fry * 0.24)
       ctx.stroke()
     }
   }
@@ -675,18 +881,17 @@ export function drawCatPortrait(
   ctx.save()
   ctx.scale(dpr, dpr)
   ctx.clearRect(0, 0, w, h)
-  ctx.translate(w / 2, h / 2 + 3)
+  ctx.translate(w / 2, h / 2 + 4)
 
   if (rank < 0) {
     drawHairball(ctx, Math.min(w, h) * 0.34, palette, 1, 99)
   } else {
     const breed = CAT_BREEDS[rank]
-    const baseR = Math.min(w, h) * 0.31
-    const rx = breed.aspect > 1 ? Math.min(w * 0.39, baseR * Math.sqrt(breed.aspect)) : baseR
-    const ry = breed.aspect > 1 ? baseR / Math.sqrt(breed.aspect) : baseR
+    const baseR = Math.min(w, h) * 0.3
+    const rx = Math.min(w * 0.38, baseR * Math.sqrt(breed.aspect))
+    const ry = Math.min(h * 0.35, baseR / Math.sqrt(breed.aspect))
     drawCatGraphic(ctx, rank, rx, ry, traits, palette, 1, {
       seed: rank * 13 + 7,
-      showRank: false,
     })
   }
   ctx.restore()
@@ -729,7 +934,7 @@ export class YardRenderer {
     ctx.fillRect(0, 0, YARD_W, YARD_H)
 
     // Subtle sketchbook dot grid
-    ctx.fillStyle = palette.id === 'midnight' ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.048)'
+    ctx.fillStyle = palette.id === 'midnight' ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.045)'
     for (let y = 24; y < YARD_H - 22; y += 26) {
       for (let x = 20; x < YARD_W; x += 26) {
         ctx.beginPath()
@@ -784,7 +989,7 @@ export class YardRenderer {
       ctx.restore()
     }
 
-    // Drag drop guide line & preview cat
+    // Drag drop guide line & preview cat (NO rank number badge!)
     if (preview.active) {
       const px = Math.max(28, Math.min(YARD_W - 28, preview.x))
       ctx.save()
@@ -808,11 +1013,9 @@ export class YardRenderer {
         if (eff.has('miniature')) sc *= 0.78
         if (eff.has('royal')) sc *= 1.25
         const r = breed.radius * sc
-        const rx = r * (breed.aspect > 1 ? Math.sqrt(breed.aspect) : 1)
-        const ry = r / (breed.aspect > 1 ? Math.sqrt(breed.aspect) : 1)
-        drawCatGraphic(ctx, preview.rank, rx, ry, preview.traits, palette, frame, {
-          showRank: true,
-        })
+        const rx = r * Math.sqrt(breed.aspect)
+        const ry = r / Math.sqrt(breed.aspect)
+        drawCatGraphic(ctx, preview.rank, rx, ry, preview.traits, palette, frame)
       } else if (preview.rank === -1) {
         drawHairball(ctx, 21, palette, frame, 42)
       } else {
@@ -823,7 +1026,7 @@ export class YardRenderer {
         ctx.arc(0, 0, 22, 0, Math.PI * 2)
         ctx.fill()
         ctx.stroke()
-        ctx.fillStyle = palette.ink
+        ctx.fillStyle = '#1e2e52'
         ctx.font = '900 12px sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -832,7 +1035,7 @@ export class YardRenderer {
       ctx.restore()
     }
 
-    // Yard entities
+    // Yard entities (no rank numbers — pure storybook creatures!)
     for (const ent of engine.entities.values()) {
       this.renderEntity(ctx, ent, palette, frame, engine.time)
     }
@@ -918,7 +1121,6 @@ export class YardRenderer {
         expression: ent.expression,
         blink,
         cratedHands: ent.cratedHands,
-        showRank: true,
         wiggle: speed > 2.2 ? Math.sin(time * 26 + seed) : 0,
       })
     }
