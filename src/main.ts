@@ -35,6 +35,7 @@ import {
   type DragPreview,
 } from './game/renderer'
 import { sfx } from './game/sound'
+import { getSprite, preloadSprites } from './game/sprites'
 
 // Prevent double-tap zoom, pinch zoom, and vertical/horizontal viewport scrolling
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false })
@@ -82,7 +83,6 @@ function getEl<T extends Element>(id: string): T {
 
 // DOM refs
 const brandBadge = getEl<HTMLSpanElement>('brand-badge')
-const walletIcon = getEl<HTMLSpanElement>('wallet-icon')
 const btnWalletInfo = getEl<HTMLButtonElement>('btn-wallet-info')
 const btnFishInfo = getEl<HTMLButtonElement>('btn-fish-info')
 const moneyVal = getEl<HTMLSpanElement>('money-val')
@@ -111,7 +111,6 @@ const btnDeckView = getEl<HTMLButtonElement>('btn-deck-view')
 
 // Static hand-drawn SVG icons
 brandBadge.replaceChildren(makeIcon('paw', 18))
-walletIcon.replaceChildren(makeIcon('coin', 20))
 deckStackIcon.replaceChildren(makeIcon('cards', 18))
 btnGlossary.replaceChildren(makeIcon('book', 16))
 btnRestart.replaceChildren(makeIcon('restart', 16))
@@ -847,12 +846,14 @@ function loop(ts: number): void {
 
 applyPaletteToDom(getPalette())
 renderPaletteDots()
+preloadSprites(() => syncUI())
 syncUI()
 requestAnimationFrame(loop)
 
 ;(window as unknown as { __nekopile: unknown }).__nekopile = {
   engine,
   state: () => engine.snapshot(),
+  spritesReady: () => Boolean(getSprite('cat_0') && getSprite('cat_12') && getSprite('hairball')),
   setPalette,
   drop: (handIdx: number, x = YARD_W / 2) => {
     const card = engine.hand[handIdx]

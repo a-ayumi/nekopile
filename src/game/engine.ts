@@ -12,6 +12,7 @@ import {
   type TrainerId,
   type TraitId,
 } from '../data/cats'
+import { SPRITE_COLLIDERS } from '../data/spriteColliders'
 import { sfx } from './sound'
 
 export const YARD_W = 360
@@ -41,6 +42,8 @@ export interface YardEntity {
   traits: TraitId[]
   cratedHands: number
   radius: number
+  drawW: number
+  drawH: number
   rx: number
   ry: number
   comOffsetX: number // body center-of-mass offset from local (0,0)
@@ -468,46 +471,43 @@ export class NekopileEngine {
     if (eff.has('miniature')) scale *= 0.78
     if (eff.has('royal')) scale *= 1.25
 
-    const radius = breed.radius * scale
+    const spec = SPRITE_COLLIDERS[breed.spriteKey]
+    const target = breed.targetSize * scale
+    const maxSpecDim = Math.max(spec.w, spec.h)
+    const drawW = (spec.w / maxSpecDim) * target
+    const drawH = (spec.h / maxSpecDim) * target
+    const radius = target * 0.45
+
     const isSleepy = eff.has('sleepy')
     const baseOpts: Matter.IChamferableBodyDefinition = {
       restitution: isSleepy ? 0.08 : Math.max(0.14, 0.42 - safeRank * 0.022),
-      friction: isSleepy ? 0.92 : 0.4,
+      friction: isSleepy ? 0.92 : 0.42,
       frictionAir: isSleepy ? 0.07 : 0.012,
       density: isSleepy ? 0.0052 : 0.0018,
       label: `cat_${safeRank}`,
     }
 
-    let body: Matter.Body
+    const subBodies = spec.circles.map((c) =>
+      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(3.2, c.nr * target), baseOpts)
+    )
+    const body =
+      subBodies.length === 1
+        ? (() => {
+            const b = subBodies[0]
+            Matter.Body.setPosition(b, { x, y })
+            return b
+          })()
+        : Matter.Body.create({
+            parts: subBodies,
+            restitution: baseOpts.restitution,
+            friction: baseOpts.friction,
+            frictionAir: baseOpts.frictionAir,
+            label: baseOpts.label,
+          })
+
     let comOffsetX = 0
     let comOffsetY = 0
-
-    if (breed.parts.length === 1 && breed.parts[0].kind === 'circle') {
-      const p = breed.parts[0]
-      body = Matter.Bodies.circle(x, y, (p.r ?? 1) * radius, baseOpts)
-    } else {
-      const subBodies = breed.parts.map((p) => {
-        const px = p.x * radius
-        const py = p.y * radius
-        if (p.kind === 'circle') {
-          return Matter.Bodies.circle(px, py, (p.r ?? 0.6) * radius, baseOpts)
-        }
-        const pw = (p.w ?? 1.4) * radius
-        const ph = (p.h ?? 0.8) * radius
-        const ch = (p.chamfer ?? 0.3) * radius
-        return Matter.Bodies.rectangle(px, py, pw, ph, {
-          ...baseOpts,
-          chamfer: { radius: Math.min(pw, ph) * 0.48 > ch ? ch : Math.min(pw, ph) * 0.45 },
-        })
-      })
-      body = Matter.Body.create({
-        parts: subBodies,
-        restitution: baseOpts.restitution,
-        friction: baseOpts.friction,
-        frictionAir: baseOpts.frictionAir,
-        label: baseOpts.label,
-      })
-      // Matter.Body.create centers the compound body at its computed center-of-mass
+    if (subBodies.length > 1) {
       comOffsetX = body.position.x
       comOffsetY = body.position.y
       Matter.Body.setPosition(body, { x, y })
@@ -523,8 +523,10 @@ export class NekopileEngine {
       traits,
       cratedHands: eff.has('crated') ? 2 : 0,
       radius,
-      rx: radius,
-      ry: radius,
+      drawW,
+      drawH,
+      rx: drawW / 2,
+      ry: drawH / 2,
       comOffsetX,
       comOffsetY,
       age: 0,
@@ -553,14 +555,32 @@ export class NekopileEngine {
   }
 
   public spawnHairball(x: number, y: number): YardEntity {
-    const radius = 21
-    const body = Matter.Bodies.circle(x, y, radius, {
+    const spec = SPRITE_COLLIDERS['hairball']
+    const target = 46
+    const maxSpecDim = Math.max(spec.w, spec.h)
+    const drawW = (spec.w / maxSpecDim) * target
+    const drawH = (spec.h / maxSpecDim) * target
+    const radius = target * 0.45
+    const baseOpts: Matter.IChamferableBodyDefinition = {
       restitution: 0.25,
       friction: 0.7,
       density: 0.003,
       label: 'hairball',
+    }
+    const subBodies = spec.circles.map((c) =>
+      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(3.2, c.nr * target), baseOpts)
+    )
+    const body = Matter.Body.create({
+      parts: subBodies,
+      restitution: baseOpts.restitution,
+      friction: baseOpts.friction,
+      label: baseOpts.label,
     })
+    const comOffsetX = body.position.x
+    const comOffsetY = body.position.y
+    Matter.Body.setPosition(body, { x, y })
     Matter.Composite.add(this.matterEngine.world, body)
+
     const ent: YardEntity = {
       id: nextUid('h'),
       body,
@@ -569,10 +589,12 @@ export class NekopileEngine {
       traits: [],
       cratedHands: 0,
       radius,
-      rx: radius,
-      ry: radius,
-      comOffsetX: 0,
-      comOffsetY: 0,
+      drawW,
+      drawH,
+      rx: drawW / 2,
+      ry: drawH / 2,
+      comOffsetX,
+      comOffsetY,
       age: 0,
       barked: true,
       squash: 0.2,

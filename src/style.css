@@ -1,20 +1,25 @@
 :root {
-  --bg: #e6d7bd;
-  --bg-pattern: #d6c3a3;
-  --panel: #f7f0df;
-  --yard-bg: #2e9e6e;
-  --yard-inner: #fbf6e9;
-  --ink: #1e2e52;
-  --muted: #5f687a;
-  --accent: #eb4d3d;
-  --accent2: #3f76d6;
-  --accent3: #f5be2e;
-  --gold: #f0ad1a;
-  --fish: #3a78c9;
-  --danger: #e03e36;
-  --good: #289465;
-  --bad: #d94862;
-  --card-bg: #fcf8ee;
+  --sky: #9db8ff;
+  --cloud: #ffffff;
+  --hill: #9e92cc;
+  --grass: #b9df5c;
+  --tree: #45a858;
+  --trunk: #8f5e3e;
+  --pit-bg: #b87c4b;
+  --pit-mark: #965d35;
+  --panel: #fffdf7;
+  --card-bg: #ffffff;
+  --ink: #18181c;
+  --ui-ink: #18181c;
+  --muted: #5e6270;
+  --accent: #f05a28;
+  --accent2: #5cb8ff;
+  --accent3: #ffca2c;
+  --gold: #f5c12e;
+  --fish: #38a3d1;
+  --danger: #e63e4c;
+  --good: #32a86b;
+  --bad: #d9486b;
   --font: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'Nunito', 'Segoe UI', sans-serif;
 }
 
@@ -36,34 +41,21 @@ html, body {
   touch-action: none;
   font-family: var(--font);
   color: var(--ink);
-  background-color: var(--bg);
+  background-color: var(--sky);
   user-select: none;
-}
-
-.modal-panel {
-  touch-action: pan-y;
 }
 
 button {
   touch-action: manipulation;
 }
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.paper-overlay {
+.park-backdrop {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
   pointer-events: none;
-  z-index: 100;
-  opacity: 0.05;
-  filter: url(#paper-grain);
-  background: #807568;
-  mix-blend-mode: multiply;
 }
 
 .hand-icon {
@@ -79,11 +71,6 @@ button {
   gap: 5px;
 }
 
-.hud-svg-icon {
-  display: inline-flex;
-  align-items: center;
-}
-
 .title-with-icon {
   display: inline-flex;
   align-items: center;
@@ -92,14 +79,16 @@ button {
 
 /* Zero-scroll full-height app shell */
 .app-shell {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 1040px;
-  height: 100dvh;
+  max-width: 1060px;
+  height: 100%;
   margin: 0 auto;
   padding: max(4px, env(safe-area-inset-top)) 12px max(6px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .diegetic-btn {
@@ -111,53 +100,31 @@ button {
   color: inherit;
 }
 
-/* Modal / Button base */
-.sticker-card {
+/* Clean lightweight flat cartoon UI (matches Adventure Time sprites!) */
+.flat-card {
   background: var(--panel);
-  border: 3.5px solid var(--ink);
-  border-radius: 22px 26px 23px 25px;
-  box-shadow: 0 8px 0 rgba(30, 46, 82, 0.22);
-  padding: 14px 16px;
+  border: 2.8px solid var(--ink);
+  border-radius: 18px;
 }
 
 .sticker-btn {
   font-family: var(--font);
   font-weight: 900;
   font-size: 13px;
-  color: #1e2e52;
+  color: #18181c;
   background: var(--accent3);
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  box-shadow: 0 4px 0 var(--ink);
   padding: 6px 14px;
   cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition: transform 0.08s ease;
 }
 
-.sticker-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--ink);
-}
-
-.sticker-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--ink);
-}
-
-.sticker-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.sticker-btn.primary {
-  background: var(--accent);
-  color: #fff;
-}
-
-.sticker-btn.good {
-  background: var(--good);
-  color: #fff;
-}
+.sticker-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.sticker-btn:active:not(:disabled) { transform: scale(0.96); }
+.sticker-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sticker-btn.primary { background: var(--accent); color: #fff; }
+.sticker-btn.good { background: var(--good); color: #fff; }
 
 /* Minimal Top Bar */
 .topbar {
@@ -180,16 +147,16 @@ button {
   display: grid;
   place-items: center;
   background: var(--panel);
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 50%;
-  transform: rotate(-6deg);
 }
 
 .brand-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  color: var(--ui-ink);
 }
 
 .topbar-actions {
@@ -202,16 +169,16 @@ button {
   display: flex;
   gap: 5px;
   background: var(--panel);
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
   padding: 3px 6px;
 }
 
 .palette-dot {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--ink);
   cursor: pointer;
 }
 
@@ -221,23 +188,19 @@ button {
 }
 
 .round-btn {
-  width: 34px;
-  height: 34px;
+  width: 33px;
+  height: 33px;
   display: grid;
   place-items: center;
   background: var(--panel);
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
 }
 
-.round-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--ink);
-}
+.round-btn:active { transform: scale(0.94); }
 
-/* Playfield: fills remaining viewport cleanly */
+/* Playfield */
 .playfield {
   flex: 1 1 auto;
   min-height: 0;
@@ -248,7 +211,7 @@ button {
   gap: 16px;
 }
 
-/* LEFT HUD */
+/* LEFT HUD: Leather Wallet + Paw-held Fish Goal */
 .hud-left {
   display: flex;
   flex-direction: column;
@@ -258,10 +221,8 @@ button {
 
 .wallet-obj {
   position: relative;
-  width: 168px;
-  height: 98px;
-  transform: rotate(-2deg);
-  filter: drop-shadow(0 5px 0 rgba(30, 46, 82, 0.2));
+  width: 176px;
+  height: 110px;
 }
 
 .wallet-svg {
@@ -272,25 +233,22 @@ button {
 
 .wallet-overlay {
   position: absolute;
-  inset: 28px 10px 6px;
+  inset: 36px 26px 8px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
 }
 
 .wallet-num {
   font-size: 28px;
   font-weight: 900;
-  color: #1e2e52;
-  letter-spacing: -0.02em;
+  color: #18181c;
 }
 
 .fish-goal-obj {
   position: relative;
   width: 204px;
-  height: 126px;
-  filter: drop-shadow(0 6px 0 rgba(30, 46, 82, 0.18));
+  height: 144px;
 }
 
 .fish-goal-svg {
@@ -301,39 +259,29 @@ button {
 
 .fish-goal-text {
   position: absolute;
-  inset: 0 52px 0 40px;
+  inset: 0 54px 0 40px;
   display: flex;
   align-items: baseline;
   justify-content: center;
   gap: 3px;
-  padding-top: 44px;
+  padding-top: 40px;
 }
 
-.fish-big {
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.fish-slash, .fish-target {
-  font-size: 13px;
-  font-weight: 900;
-  color: var(--muted);
-}
+.fish-big { font-size: 24px; font-weight: 900; line-height: 1; color: #18181c; }
+.fish-slash, .fish-target { font-size: 13px; font-weight: 900; color: var(--muted); }
 
 .hands-ribbon {
   position: absolute;
   right: 4px;
-  bottom: -4px;
+  bottom: 12px;
   background: var(--accent3);
-  color: #1e2e52;
-  border: 3px solid var(--ink);
+  color: #18181c;
+  border: 2.5px solid var(--ink);
   border-radius: 10px;
   padding: 2px 9px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 900;
   transform: rotate(-5deg);
-  box-shadow: 0 3px 0 var(--ink);
 }
 
 .hands-ribbon.urgent {
@@ -356,22 +304,22 @@ button {
 }
 
 .evo-chip {
-  width: 24px;
-  height: 24px;
+  width: 23px;
+  height: 23px;
   display: grid;
   place-items: center;
   font-size: 10.5px;
   font-weight: 900;
   border-radius: 50%;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--ink);
   background: var(--panel);
-  opacity: 0.35;
+  opacity: 0.45;
 }
 
 .evo-chip.seen { opacity: 1; }
-.evo-chip.top { background: var(--accent3); color: #1e2e52; transform: scale(1.14); }
+.evo-chip.top { background: var(--accent3); opacity: 1; transform: scale(1.12); }
 
-/* CENTER STAGE: Fits cleanly into available height */
+/* CENTER STAGE */
 .center-stage {
   height: 100%;
   min-height: 0;
@@ -388,17 +336,16 @@ button {
   justify-content: center;
   align-items: flex-end;
   gap: 10px;
-  min-height: 112px;
+  min-height: 108px;
 }
 
 .game-card {
   position: relative;
-  width: 90px;
-  height: 112px;
+  width: 88px;
+  height: 108px;
   background: var(--card-bg);
-  border: 3.5px solid var(--ink);
-  border-radius: 14px;
-  box-shadow: 0 5px 0 rgba(30, 46, 82, 0.22);
+  border: 2.8px solid var(--ink);
+  border-radius: 12px;
   padding: 5px;
   display: flex;
   flex-direction: column;
@@ -406,17 +353,17 @@ button {
   justify-content: center;
   cursor: grab;
   touch-action: none;
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s ease;
 }
 
-.hand-cards .game-card:nth-child(1) { transform: rotate(-3deg); }
+.hand-cards .game-card:nth-child(1) { transform: rotate(-2.5deg); }
 .hand-cards .game-card:nth-child(2) { transform: translateY(-3px) rotate(0.5deg); }
-.hand-cards .game-card:nth-child(3) { transform: rotate(3deg); }
+.hand-cards .game-card:nth-child(3) { transform: rotate(2.5deg); }
 
 .hand-cards .game-card.selected {
-  transform: translateY(-9px) scale(1.06) rotate(0deg);
+  transform: translateY(-8px) scale(1.06) rotate(0deg);
   border-color: var(--accent);
-  box-shadow: 0 9px 0 rgba(235, 77, 61, 0.32);
+  box-shadow: 0 0 0 2px var(--accent);
   z-index: 5;
 }
 
@@ -428,19 +375,14 @@ button {
   position: absolute;
   top: 4px;
   left: 7px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 900;
   line-height: 1;
-  color: var(--ink);
-}
-
-.game-card.trainer .card-rank-corner,
-.game-card.trainer .card-name {
-  color: #1e2e52;
+  color: #18181c;
 }
 
 .card-portrait {
-  width: 70px;
+  width: 68px;
   height: 58px;
   margin-top: 8px;
   display: block;
@@ -450,16 +392,18 @@ button {
   margin-top: 8px;
   display: grid;
   place-items: center;
-  height: 54px;
+  height: 52px;
 }
 
 .card-name {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 900;
   color: var(--muted);
   margin-top: 1px;
   line-height: 1;
 }
+
+.game-card.trainer .card-name { color: #18181c; }
 
 .card-traits {
   position: absolute;
@@ -473,10 +417,9 @@ button {
   width: 21px;
   height: 21px;
   border-radius: 50%;
-  border: 2.5px solid var(--ink);
+  border: 2.2px solid var(--ink);
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 0 var(--ink);
 }
 
 .trait-dot.good { background: var(--good); }
@@ -494,36 +437,43 @@ button {
 .trait-pill.good { background: var(--good); }
 .trait-pill.bad { background: var(--bad); }
 
-/* Yard Pit: responsive height-aware sizing so it NEVER overflows viewport! */
+/* Dogpile-Style Cross-Hatched Wireframe Truss Dirt Pit! */
 .yard-frame {
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
-  max-height: 560px;
-  aspect-ratio: 384 / 464;
+  max-height: 550px;
+  aspect-ratio: 382 / 451;
   max-width: 100%;
-  padding: 9px;
-  background: var(--yard-bg);
-  border: 4.5px solid var(--ink);
-  border-radius: 22px 24px 26px 22px;
-  box-shadow: 0 7px 0 rgba(30, 46, 82, 0.24);
+  padding: 0 11px 11px 11px;
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
+  /* Thin black wireframe truss lattice along left, right, and bottom */
+  background-color: transparent;
+  background-image:
+    repeating-linear-gradient(45deg, var(--ink) 0, var(--ink) 1.5px, transparent 1.5px, transparent 8px),
+    repeating-linear-gradient(-45deg, var(--ink) 0, var(--ink) 1.5px, transparent 1.5px, transparent 8px);
+  border-left: 2.5px solid var(--ink);
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  border-radius: 0 0 10px 10px;
 }
 
 #yard-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  border: 3.5px solid var(--ink);
-  border-radius: 13px;
-  background: var(--yard-inner);
+  border-left: 2.5px solid var(--ink);
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  background: var(--pit-bg);
   cursor: crosshair;
   touch-action: none;
 }
 
-/* RIGHT HUD */
+/* RIGHT HUD: Ornate Card-Back Deck + Buckled Leather Collar */
 .hud-right {
   display: flex;
   flex-direction: column;
@@ -533,7 +483,7 @@ button {
 
 .deck-stack-btn {
   position: relative;
-  width: 86px;
+  width: 82px;
   height: 104px;
   border: none;
   background: transparent;
@@ -545,35 +495,45 @@ button {
 .deck-layer {
   position: absolute;
   inset: 0;
-  border: 3.5px solid var(--ink);
-  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
   background: var(--panel);
 }
 
-.deck-layer.back2 { transform: translate(6px, 6px) rotate(4deg); background: var(--accent2); }
-.deck-layer.back1 { transform: translate(3px, 3px) rotate(2deg); background: var(--accent3); }
+.deck-layer.back2 { transform: translate(5px, 5px); background: #c9975b; }
+.deck-layer.back1 { transform: translate(2.5px, 2.5px); background: #e8c799; }
 
-.deck-layer.front {
+.deck-layer.front.ornate {
+  padding: 5px;
+  background: #d9a56c;
+  display: flex;
+}
+
+.deck-ornate-inner {
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #f7eedc;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  background: var(--panel);
-  color: var(--ink);
+  gap: 1px;
+  color: #18181c;
 }
 
-.deck-big { font-size: 24px; font-weight: 900; line-height: 1; }
-.deck-mini { font-size: 10px; font-weight: 900; color: var(--muted); }
+.deck-big { font-size: 22px; font-weight: 900; line-height: 1; }
+.deck-mini { font-size: 9.5px; font-weight: 900; color: var(--muted); }
 
+/* Buckled Tan Leather Collar with Uniquely Shaped Candy Charms */
 .collar-belt {
   position: relative;
-  width: 84px;
+  width: 78px;
   min-height: 332px;
-  background: var(--accent);
-  border: 4px solid var(--ink);
-  border-radius: 42px;
-  box-shadow: 0 7px 0 rgba(30, 46, 82, 0.22);
+  background: #c98249;
+  border: 3px solid var(--ink);
+  border-radius: 38px;
   padding: 10px 8px 14px;
   display: flex;
   flex-direction: column;
@@ -584,20 +544,20 @@ button {
 .collar-belt::before {
   content: '';
   position: absolute;
-  inset: 9px 7px;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  border-radius: 34px;
+  inset: 8px 6px;
+  border: 2px dashed #824b22;
+  border-radius: 30px;
   pointer-events: none;
 }
 
 .collar-buckle {
   position: relative;
   z-index: 2;
-  width: 54px;
-  height: 26px;
+  width: 52px;
+  height: 24px;
   background: var(--gold);
-  border: 3px solid var(--ink);
-  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -606,7 +566,7 @@ button {
 .collar-count {
   font-size: 11px;
   font-weight: 900;
-  color: #1e2e52;
+  color: #18181c;
 }
 
 .collar-charms {
@@ -620,40 +580,44 @@ button {
 
 .collar-charm {
   position: relative;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  border: 3.5px solid var(--ink);
+  width: 48px;
+  height: 48px;
+  border: 2.8px solid var(--ink);
   display: grid;
   place-items: center;
-  background: var(--panel);
-  box-shadow: 0 4px 0 rgba(30, 46, 82, 0.28);
+  background: rgba(255, 255, 255, 0.3);
   padding: 0;
 }
 
-.collar-charm.filled {
-  cursor: pointer;
-  background: var(--accent3);
-  transform-origin: top center;
-}
+/* Different charm shapes along the collar! */
+.collar-charm:nth-child(1) { border-radius: 50%; }
+.collar-charm:nth-child(2) { border-radius: 14px; transform: rotate(-4deg); }
+.collar-charm:nth-child(3) { border-radius: 42% 58% 55% 45% / 45% 45% 55% 55%; }
+.collar-charm:nth-child(4) { border-radius: 12px; transform: rotate(5deg); }
+.collar-charm:nth-child(5) { border-radius: 50%; }
 
-.collar-charm.filled:hover { transform: rotate(-8deg) scale(1.08); }
+.collar-charm.filled { cursor: pointer; }
+.collar-charm:nth-child(1).filled { background: #c5d6f7; }
+.collar-charm:nth-child(2).filled { background: #d6ef71; }
+.collar-charm:nth-child(3).filled { background: #f7b8e1; }
+.collar-charm:nth-child(4).filled { background: #ffe059; }
+.collar-charm:nth-child(5).filled { background: #9be8d8; }
+
+.collar-charm.filled:hover { transform: scale(1.1) rotate(-6deg); }
 
 .collar-charm.empty {
-  background: rgba(255, 255, 255, 0.25);
   border-style: dashed;
-  box-shadow: none;
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: pointer;
 }
 
 .collar-charm-ring {
   position: absolute;
   top: -7px;
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   background: var(--gold);
 }
 
@@ -661,13 +625,12 @@ button {
 .info-popover {
   position: fixed;
   left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(350px, calc(100vw - 24px));
   background: var(--panel);
-  border: 3.5px solid var(--ink);
-  border-radius: 18px;
-  box-shadow: 0 8px 0 rgba(30, 46, 82, 0.28);
+  border: 2.8px solid var(--ink);
+  border-radius: 16px;
   padding: 10px 14px;
   z-index: 55;
   display: flex;
@@ -676,38 +639,16 @@ button {
 }
 
 .info-popover.hidden { display: none; }
+.popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.popover-title { font-size: 14px; font-weight: 900; }
+.popover-body { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+.popover-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
 
-.popover-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.popover-title {
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.popover-body {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.popover-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-/* Modals (Tap item to expand description!) */
+/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(24, 33, 56, 0.58);
+  background: rgba(24, 24, 28, 0.55);
   display: grid;
   place-items: center;
   padding: 12px;
@@ -721,6 +662,7 @@ button {
   max-height: 88dvh;
   overflow-y: auto;
   padding: 16px 18px;
+  touch-action: pan-y;
 }
 
 .modal-title { margin: 0 0 6px; font-size: 20px; font-weight: 900; }
@@ -739,9 +681,8 @@ button {
 
 .offer-item {
   background: var(--card-bg);
-  border: 3px solid var(--ink);
-  border-radius: 15px;
-  box-shadow: 0 4px 0 rgba(30, 46, 82, 0.2);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
   padding: 8px 7px;
   display: flex;
   flex-direction: column;
@@ -752,10 +693,8 @@ button {
 }
 
 .offer-item.sold { opacity: 0.4; }
-
 .tag-title { font-size: 12px; font-weight: 900; line-height: 1.15; }
 
-/* Descriptions hidden by default; shown when tapped (.expanded) */
 .tag-desc {
   display: none;
   font-size: 10.5px;
@@ -794,7 +733,7 @@ button {
 
 .drag-ghost.hidden { display: none; }
 
-/* Mobile Portrait: 100% Zero-Scroll Fit (390x844 & 375x667) */
+/* Mobile Portrait (390x844) Zero-Scroll Fit */
 @media (max-width: 900px) {
   .app-shell {
     padding: max(3px, env(safe-area-inset-top)) 8px max(4px, env(safe-area-inset-bottom));
@@ -806,7 +745,7 @@ button {
   .topbar-actions { gap: 4px; }
   .palette-dots { padding: 2px 5px; gap: 4px; }
   .palette-dot { width: 14px; height: 14px; }
-  .round-btn { width: 29px; height: 29px; border-width: 2.5px; }
+  .round-btn { width: 29px; height: 29px; }
 
   .playfield {
     display: flex;
@@ -825,42 +764,40 @@ button {
     width: 100%;
   }
 
-  .wallet-obj { width: 104px; height: 60px; }
-  .wallet-overlay { inset: 18px 6px 3px; }
-  .wallet-num { font-size: 19px; }
+  .wallet-obj { width: 108px; height: 68px; }
+  .wallet-overlay { inset: 22px 16px 5px 8px; }
+  .wallet-num { font-size: 18px; }
 
-  .fish-goal-obj { width: 158px; height: 84px; }
-  .fish-goal-text { padding-top: 29px; inset: 0 38px 0 30px; }
-  .fish-big { font-size: 20px; }
-  .hands-ribbon { font-size: 10px; padding: 1px 7px; border-width: 2.5px; }
+  .fish-goal-obj { width: 162px; height: 94px; }
+  .fish-goal-text { padding-top: 26px; inset: 0 40px 0 30px; }
+  .fish-big { font-size: 19px; }
+  .hands-ribbon { font-size: 10px; padding: 1px 7px; bottom: 8px; }
   .evo-strip { display: none; }
 
   .center-stage {
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
-    gap: 5px;
+    gap: 4px;
   }
 
   .hand-cards {
-    min-height: 86px;
+    min-height: 84px;
     gap: 8px;
   }
 
   .game-card {
     width: 78px;
     height: 92px;
-    border-width: 3px;
   }
 
-  .card-rank-corner { font-size: 15px; top: 3px; left: 6px; }
-  .card-portrait { width: 58px; height: 46px; margin-top: 6px; }
-  .card-trainer-icon { height: 44px; margin-top: 6px; }
-  .card-name { font-size: 9.5px; }
+  .card-rank-corner { font-size: 14px; top: 3px; left: 6px; }
+  .card-portrait { width: 58px; height: 48px; margin-top: 6px; }
+  .card-trainer-icon { height: 42px; margin-top: 6px; }
+  .card-name { font-size: 9px; }
 
   .yard-frame {
-    padding: 6px;
-    border-width: 4px;
+    padding: 0 8px 8px 8px;
     max-height: none;
   }
 
@@ -873,24 +810,23 @@ button {
     width: 100%;
   }
 
-  .deck-stack-btn { width: 58px; height: 54px; }
-  .deck-layer.back2 { transform: translate(4px, 3px) rotate(3deg); }
-  .deck-layer.back1 { transform: translate(2px, 1px) rotate(1.5deg); }
-  .deck-big { font-size: 17px; }
+  .deck-stack-btn { width: 56px; height: 54px; }
+  .deck-layer.back2 { transform: translate(3px, 3px); }
+  .deck-layer.back1 { transform: translate(1.5px, 1.5px); }
+  .deck-big { font-size: 16px; }
   .deck-mini { display: none; }
 
   .collar-belt {
     flex-direction: row;
     width: auto;
-    min-height: 48px;
+    min-height: 46px;
     padding: 4px 10px;
     gap: 6px;
-    border-width: 3.5px;
   }
 
-  .collar-buckle { width: 38px; height: 24px; border-width: 2.5px; }
+  .collar-buckle { width: 38px; height: 22px; }
   .collar-charms { flex-direction: row; gap: 6px; }
-  .collar-charm { width: 36px; height: 36px; border-width: 3px; }
+  .collar-charm { width: 35px; height: 35px; }
   .collar-charm-ring { display: none; }
 
   .offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

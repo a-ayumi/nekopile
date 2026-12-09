@@ -29,17 +29,18 @@ def main():
             page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
 
             page.goto("http://localhost:4181/", wait_until="networkidle")
-            page.wait_for_timeout(400)
+            page.wait_for_function("() => window.__nekopile && window.__nekopile.spritesReady()")
+            page.wait_for_timeout(200)
 
             # Spawn diverse Felidae shapes so we can inspect all silhouettes!
             page.evaluate("""() => {
                 const g = window.__nekopile;
-                g.spawn(2, 85, 310, []); // みけねこ (triangle)
-                g.spawn(3, 185, 310, []); // のびねこ (capsule)
-                g.spawn(4, 280, 310, []); // スフィンクス (diamond)
-                g.spawn(5, 115, 220, []); // マヌルネコ (loaf)
-                g.spawn(6, 230, 220, []); // サーバル (tall)
-                g.spawn(11, 175, 120, []); // ライオン (mane)
+                g.spawn(3, 82, 320, []);  // ドーナツねこ
+                g.spawn(4, 175, 320, []); // スフィンクス (arch)
+                g.spawn(5, 275, 320, []); // マヌルネコ (loaf)
+                g.spawn(6, 110, 210, []); // サーバル (L-shape)
+                g.spawn(8, 235, 210, []); // ヒョウ (bridge)
+                g.spawn(11, 175, 110, []); // ライオン
                 g.step(1/60, 120);
             }""")
             page.wait_for_timeout(200)
@@ -76,15 +77,16 @@ def main():
             mpage.on("console", lambda m: errors.append(f"mobile console.{m.type}: {m.text}") if m.type == "error" else None)
 
             mpage.goto("http://localhost:4181/", wait_until="networkidle")
-            mpage.wait_for_timeout(300)
+            mpage.wait_for_function("() => window.__nekopile && window.__nekopile.spritesReady()")
+            mpage.wait_for_timeout(200)
             mpage.evaluate("""() => {
                 const g = window.__nekopile;
                 g.setPalette('sunny');
-                g.spawn(0, 120, 320, ['friendly']);
-                g.spawn(4, 180, 260, []);
-                g.spawn(6, 250, 300, []);
-                g.spawn(3, 95, 240, ['crated']);
-                g.step(1/60, 100);
+                g.spawn(0, 95, 330, ['friendly']);
+                g.spawn(3, 180, 320, []); // Donut
+                g.spawn(6, 260, 300, []); // Serval
+                g.spawn(4, 155, 210, []); // Sphynx
+                g.step(1/60, 110);
             }""")
             mpage.wait_for_timeout(200)
             mpage.screenshot(path=os.path.join(SHOTS, "mobile_sunny.png"))

@@ -1,242 +1,28 @@
-export type CatPattern =
-  | 'kitten'
-  | 'bicolor'
-  | 'calico'
-  | 'longtabby'
-  | 'sphynx'
-  | 'pallas'
-  | 'serval'
-  | 'cheetah'
-  | 'leopard'
-  | 'snowleopard'
-  | 'tiger'
-  | 'lion'
-  | 'god'
-
-export interface BodyPartSpec {
-  kind: 'circle' | 'rect'
-  x: number // normalized to breed.radius
-  y: number
-  r?: number // for circle
-  w?: number // for rect
-  h?: number // for rect
-  chamfer?: number
-}
-
 export interface CatBreed {
   rank: number // 0..12
   label: string // A, 2..10, J, Q, K
   name: string
-  pattern: CatPattern
-  radius: number // base scale unit in yard px (yard width = 360)
+  spriteKey: string
+  targetSize: number // longest side in yard px (yard width = 360)
   fish: number // fish points per cat on merge (merge = 2x)
   pitch: number // synth meow pitch multiplier
   blurb: string
-  parts: BodyPartSpec[] // Compound Matter.js silhouette parts!
 }
 
 export const CAT_BREEDS: CatBreed[] = [
-  {
-    rank: 0,
-    label: 'A',
-    name: 'こねこ',
-    pattern: 'kitten',
-    radius: 17,
-    fish: 10,
-    pitch: 1.75,
-    blurb: 'ころころ丸まったちび子猫',
-    parts: [{ kind: 'circle', x: 0, y: 0, r: 1.0 }],
-  },
-  {
-    rank: 1,
-    label: '2',
-    name: 'くつした',
-    pattern: 'bicolor',
-    radius: 20,
-    fish: 20,
-    pitch: 1.58,
-    blurb: 'おすわりポーズのハチワレ猫',
-    // Pear / sitting cat: smaller head on top, rounder bottom!
-    parts: [
-      { kind: 'circle', x: -0.08, y: -0.52, r: 0.68 },
-      { kind: 'circle', x: 0.08, y: 0.32, r: 0.9 },
-    ],
-  },
-  {
-    rank: 2,
-    label: '3',
-    name: 'みけねこ',
-    pattern: 'calico',
-    radius: 23,
-    fish: 30,
-    pitch: 1.42,
-    blurb: '横向き香箱座りの三毛猫',
-    // Loaf dome with head tucked to the left
-    parts: [
-      { kind: 'rect', x: 0.14, y: 0.12, w: 1.9, h: 1.18, chamfer: 0.45 },
-      { kind: 'circle', x: -0.78, y: -0.18, r: 0.62 },
-    ],
-  },
-  {
-    rank: 3,
-    label: '4',
-    name: 'のびねこ',
-    pattern: 'longtabby',
-    radius: 21,
-    fish: 45,
-    pitch: 1.3,
-    blurb: 'びよーんと長すぎる横長ボディ！',
-    // Extremely long sausage/dachshund-like stretched cat!
-    parts: [
-      { kind: 'rect', x: 0.1, y: 0.08, w: 3.3, h: 0.92, chamfer: 0.44 },
-      { kind: 'circle', x: -1.45, y: -0.22, r: 0.64 },
-    ],
-  },
-  {
-    rank: 4,
-    label: '5',
-    name: 'スフィンクス',
-    pattern: 'sphynx',
-    radius: 25,
-    fish: 65,
-    pitch: 1.2,
-    blurb: '背中を丸めた「へ」の字ポーズ！',
-    // Arched Halloween-cat silhouette (concave underneath!)
-    parts: [
-      { kind: 'circle', x: -0.82, y: -0.2, r: 0.56 },
-      { kind: 'circle', x: 0.05, y: -0.45, r: 0.68 },
-      { kind: 'rect', x: -0.62, y: 0.45, w: 0.52, h: 0.92, chamfer: 0.22 },
-      { kind: 'rect', x: 0.65, y: 0.35, w: 0.56, h: 1.05, chamfer: 0.24 },
-    ],
-  },
-  {
-    rank: 5,
-    label: '6',
-    name: 'マヌルネコ',
-    pattern: 'pallas',
-    radius: 29,
-    fish: 90,
-    pitch: 1.08,
-    blurb: 'しっぽを踏んで座る超もふもふ！',
-    // Wide heavy furry trapezoid loaf
-    parts: [
-      { kind: 'rect', x: 0, y: 0.22, w: 2.35, h: 1.2, chamfer: 0.52 },
-      { kind: 'circle', x: 0, y: -0.32, r: 0.78 },
-    ],
-  },
-  {
-    rank: 6,
-    label: '7',
-    name: 'サーバル',
-    pattern: 'serval',
-    radius: 28,
-    fish: 125,
-    pitch: 1.0,
-    blurb: '首と耳が突き出た L 字ポーズ！',
-    // Iconic L-shaped tall slim serval with protruding rump!
-    parts: [
-      { kind: 'rect', x: -0.45, y: -0.25, w: 0.92, h: 2.35, chamfer: 0.42 },
-      { kind: 'circle', x: -0.48, y: -1.32, r: 0.56 },
-      { kind: 'rect', x: 0.45, y: 0.52, w: 1.35, h: 0.95, chamfer: 0.4 },
-    ],
-  },
-  {
-    rank: 7,
-    label: '8',
-    name: 'チーター',
-    pattern: 'cheetah',
-    radius: 30,
-    fish: 170,
-    pitch: 0.92,
-    blurb: 'びゅーんと足を伸ばす全力疾走！',
-    // Stretched leaping cheetah with extended legs
-    parts: [
-      { kind: 'rect', x: 0, y: -0.1, w: 2.45, h: 0.96, chamfer: 0.44 },
-      { kind: 'circle', x: -1.18, y: -0.32, r: 0.54 },
-      { kind: 'rect', x: -1.2, y: 0.32, w: 0.95, h: 0.42, chamfer: 0.18 },
-      { kind: 'rect', x: 1.15, y: 0.34, w: 0.95, h: 0.42, chamfer: 0.18 },
-    ],
-  },
-  {
-    rank: 8,
-    label: '9',
-    name: 'ヒョウ',
-    pattern: 'leopard',
-    radius: 32,
-    fish: 230,
-    pitch: 0.84,
-    blurb: '木の上で手足をだらーん！Π 字型',
-    // Draped tree-leopard (Π / table shape with dangling legs!)
-    parts: [
-      { kind: 'rect', x: 0, y: -0.35, w: 2.45, h: 0.95, chamfer: 0.42 },
-      { kind: 'circle', x: -1.02, y: -0.52, r: 0.56 },
-      { kind: 'rect', x: -0.78, y: 0.48, w: 0.52, h: 1.05, chamfer: 0.24 },
-      { kind: 'rect', x: 0.78, y: 0.48, w: 0.52, h: 1.05, chamfer: 0.24 },
-    ],
-  },
-  {
-    rank: 9,
-    label: '10',
-    name: 'ユキヒョウ',
-    pattern: 'snowleopard',
-    radius: 36,
-    fish: 310,
-    pitch: 0.76,
-    blurb: '太いしっぽをくわえて丸まる大玉',
-    // Big fluffy curled crescent with thick tail protruding
-    parts: [
-      { kind: 'circle', x: -0.12, y: 0, r: 1.25 },
-      { kind: 'rect', x: 0.78, y: 0.38, w: 1.35, h: 0.68, chamfer: 0.32 },
-    ],
-  },
-  {
-    rank: 10,
-    label: 'J',
-    name: 'トラ',
-    pattern: 'tiger',
-    radius: 38,
-    fish: 420,
-    pitch: 0.68,
-    blurb: '4本足でどっしり立つ横向き猛獣',
-    // Heavy four-legged standing tiger!
-    parts: [
-      { kind: 'rect', x: 0.15, y: -0.18, w: 2.35, h: 1.22, chamfer: 0.36 },
-      { kind: 'circle', x: -1.05, y: -0.38, r: 0.76 },
-      { kind: 'rect', x: -0.72, y: 0.68, w: 0.58, h: 0.82, chamfer: 0.22 },
-      { kind: 'rect', x: 0.88, y: 0.68, w: 0.58, h: 0.82, chamfer: 0.22 },
-    ],
-  },
-  {
-    rank: 11,
-    label: 'Q',
-    name: 'ライオン',
-    pattern: 'lion',
-    radius: 42,
-    fish: 560,
-    pitch: 0.6,
-    blurb: '巨大たてがみ＋どっしり横向き王',
-    // Giant asymmetric mane-head on left + sphinx body on right!
-    parts: [
-      { kind: 'circle', x: -0.68, y: -0.16, r: 1.08 },
-      { kind: 'rect', x: 0.65, y: 0.25, w: 1.75, h: 1.15, chamfer: 0.45 },
-    ],
-  },
-  {
-    rank: 12,
-    label: 'K',
-    name: 'おおねこ様',
-    pattern: 'god',
-    radius: 48,
-    fish: 800,
-    pitch: 0.52,
-    blurb: '両手を広げた超巨大神もふもふ！',
-    // Giant standing banzai god-cat!
-    parts: [
-      { kind: 'circle', x: 0, y: 0.12, r: 1.32 },
-      { kind: 'circle', x: -1.18, y: -0.45, r: 0.5 },
-      { kind: 'circle', x: 1.18, y: -0.45, r: 0.5 },
-    ],
-  },
+  { rank: 0, label: 'A', name: 'こねこ', spriteKey: 'cat_0', targetSize: 44, fish: 10, pitch: 1.75, blurb: 'ギザギザもふもふの小さな毛玉こねこ' },
+  { rank: 1, label: '2', name: 'くつした', spriteKey: 'cat_1', targetSize: 54, fish: 20, pitch: 1.58, blurb: 'ちょこんとおすわりの白黒ハチワレ猫' },
+  { rank: 2, label: '3', name: 'みけねこ', spriteKey: 'cat_2', targetSize: 64, fish: 30, pitch: 1.42, blurb: 'おむすび型で底が平らな三毛猫' },
+  { rank: 3, label: '4', name: 'ドーナツねこ', spriteKey: 'cat_3', targetSize: 74, fish: 45, pitch: 1.3, blurb: 'まるごと輪っかになった変なトラ猫！' },
+  { rank: 4, label: '5', name: 'スフィンクス', spriteKey: 'cat_4', targetSize: 84, fish: 65, pitch: 1.2, blurb: '背中を弓なりに反らせたアーチ型' },
+  { rank: 5, label: '6', name: 'マヌルネコ', spriteKey: 'cat_5', targetSize: 92, fish: 90, pitch: 1.08, blurb: 'しっぽを敷いて座るジト目のもちもち塊' },
+  { rank: 6, label: '7', name: 'サーバル', spriteKey: 'cat_6', targetSize: 100, fish: 125, pitch: 1.0, blurb: '長〜い首とデカ耳の L 字ハンター' },
+  { rank: 7, label: '8', name: 'チーター', spriteKey: 'cat_7', targetSize: 110, fish: 170, pitch: 0.92, blurb: 'びゅーんと足を伸ばす流線型スプリンター' },
+  { rank: 8, label: '9', name: 'ヒョウ', spriteKey: 'cat_8', targetSize: 116, fish: 230, pitch: 0.84, blurb: '4本足で立って橋になる Π 字ポーズ' },
+  { rank: 9, label: '10', name: 'ユキヒョウ', spriteKey: 'cat_9', targetSize: 124, fish: 310, pitch: 0.76, blurb: '太いしっぽをくわえて丸まる銀白大玉' },
+  { rank: 10, label: 'J', name: 'トラ', spriteKey: 'cat_10', targetSize: 134, fish: 420, pitch: 0.68, blurb: 'ごっつい四角ボディと陽気な笑顔！' },
+  { rank: 11, label: 'Q', name: 'ライオン', spriteKey: 'cat_11', targetSize: 146, fish: 560, pitch: 0.6, blurb: 'ギザギザたてがみのお豆スタイル百獣の王' },
+  { rank: 12, label: 'K', name: 'おおねこ様', spriteKey: 'cat_12', targetSize: 160, fish: 800, pitch: 0.52, blurb: '王冠＆バンザイの超巨大神猫！出現で勝利！' },
 ]
 
 export type TraitId =
