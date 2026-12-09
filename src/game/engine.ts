@@ -43,6 +43,8 @@ export interface YardEntity {
   radius: number
   rx: number
   ry: number
+  comOffsetX: number // body center-of-mass offset from local (0,0)
+  comOffsetY: number
   age: number
   barked: boolean
   squash: number // >0 squish animation timer
@@ -193,8 +195,11 @@ export class NekopileEngine {
   private setupCollisions(): void {
     Matter.Events.on(this.matterEngine, 'collisionStart', (ev) => {
       for (const pair of ev.pairs) {
-        const ea = this.entities.get(pair.bodyA.id)
-        const eb = this.entities.get(pair.bodyB.id)
+        const idA = pair.bodyA.parent.id
+        const idB = pair.bodyB.parent.id
+        if (idA === idB) continue
+        const ea = this.entities.get(idA)
+        const eb = this.entities.get(idB)
 
         // Landing squash & Barky (シャーッ!) trigger
         if (ea && !ea.barked) {
@@ -219,7 +224,7 @@ export class NekopileEngine {
         }
 
         if (ea && eb && this.canMerge(ea, eb)) {
-          this.pendingMerges.push([pair.bodyA.id, pair.bodyB.id])
+          this.pendingMerges.push([idA, idB])
         }
       }
     })
@@ -464,60 +469,48 @@ export class NekopileEngine {
     if (eff.has('royal')) scale *= 1.25
 
     const radius = breed.radius * scale
-    const rx = radius * Math.sqrt(breed.aspect)
-    const ry = radius / Math.sqrt(breed.aspect)
-
     const isSleepy = eff.has('sleepy')
-    const opts: Matter.IChamferableBodyDefinition = {
-      restitution: isSleepy ? 0.08 : Math.max(0.16, 0.44 - safeRank * 0.022),
-      friction: isSleepy ? 0.92 : breed.shape === 'loaf' || breed.shape === 'box' ? 0.55 : 0.3,
+    const baseOpts: Matter.IChamferableBodyDefinition = {
+      restitution: isSleepy ? 0.08 : Math.max(0.14, 0.42 - safeRank * 0.022),
+      friction: isSleepy ? 0.92 : 0.4,
       frictionAir: isSleepy ? 0.07 : 0.012,
       density: isSleepy ? 0.0052 : 0.0018,
       label: `cat_${safeRank}`,
     }
 
     let body: Matter.Body
-    if (
-      breed.shape === 'circle' ||
-      breed.shape === 'cloud' ||
-      breed.shape === 'mane' ||
-      breed.shape === 'god'
-    ) {
-      body = Matter.Bodies.circle(x, y, radius, opts)
-    } else if (breed.shape === 'triangle') {
-      // Rounded riceball (onigiri) shape: flat stable base!
-      body = Matter.Bodies.trapezoid(x, y, rx * 2.05, ry * 1.85, 0.56, {
-        ...opts,
-        chamfer: { radius: ry * 0.42 },
-      })
-    } else if (breed.shape === 'diamond') {
-      // Slender diamond (Sphynx)
-      body = Matter.Bodies.polygon(x, y, 4, radius * 1.12, {
-        ...opts,
-        chamfer: { radius: radius * 0.28 },
-      })
-    } else if (breed.shape === 'capsule' || breed.shape === 'stream') {
-      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
-        ...opts,
-        chamfer: { radius: Math.min(rx, ry) * 0.94 },
-      })
-    } else if (breed.shape === 'tall' || breed.shape === 'egg') {
-      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
-        ...opts,
-        chamfer: { radius: Math.min(rx, ry) * 0.88 },
-      })
-    } else if (breed.shape === 'box') {
-      // Sturdy rounded box (Tiger)
-      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
-        ...opts,
-        chamfer: { radius: Math.min(rx, ry) * 0.34 },
-      })
+    let comOffsetX = 0
+    let comOffsetY = 0
+
+    if (breed.parts.length === 1 && breed.parts[0].kind === 'circle') {
+      const p = breed.parts[0]
+      body = Matter.Bodies.circle(x, y, (p.r ?? 1) * radius, baseOpts)
     } else {
-      // Loaf (Pallas cat) & Cushion (Leopard)
-      body = Matter.Bodies.rectangle(x, y, rx * 2, ry * 2, {
-        ...opts,
-        chamfer: { radius: Math.min(rx, ry) * 0.58 },
+      const subBodies = breed.parts.map((p) => {
+        const px = p.x * radius
+        const py = p.y * radius
+        if (p.kind === 'circle') {
+          return Matter.Bodies.circle(px, py, (p.r ?? 0.6) * radius, baseOpts)
+        }
+        const pw = (p.w ?? 1.4) * radius
+        const ph = (p.h ?? 0.8) * radius
+        const ch = (p.chamfer ?? 0.3) * radius
+        return Matter.Bodies.rectangle(px, py, pw, ph, {
+          ...baseOpts,
+          chamfer: { radius: Math.min(pw, ph) * 0.48 > ch ? ch : Math.min(pw, ph) * 0.45 },
+        })
       })
+      body = Matter.Body.create({
+        parts: subBodies,
+        restitution: baseOpts.restitution,
+        friction: baseOpts.friction,
+        frictionAir: baseOpts.frictionAir,
+        label: baseOpts.label,
+      })
+      // Matter.Body.create centers the compound body at its computed center-of-mass
+      comOffsetX = body.position.x
+      comOffsetY = body.position.y
+      Matter.Body.setPosition(body, { x, y })
     }
 
     Matter.Composite.add(this.matterEngine.world, body)
@@ -530,8 +523,10 @@ export class NekopileEngine {
       traits,
       cratedHands: eff.has('crated') ? 2 : 0,
       radius,
-      rx,
-      ry,
+      rx: radius,
+      ry: radius,
+      comOffsetX,
+      comOffsetY,
       age: 0,
       barked: false,
       squash: 0.28,
@@ -549,7 +544,7 @@ export class NekopileEngine {
     if (safeRank === CAT_BREEDS.length - 1 && !this.endless && this.modal.type === 'none') {
       sfx.fanfare()
       this.spawnParticles(x, y, 28, '#ffd166', 'star')
-      this.spawnPopup(x, y - 30, '👑 おおねこ様 降臨!!', '#ff6b57', 1.45)
+      this.spawnPopup(x, y - 30, 'おおねこ様 降臨!!', '#eb4d3d', 1.45)
       this.modal = { type: 'victory' }
       this.onUiChange()
     }
@@ -576,6 +571,8 @@ export class NekopileEngine {
       radius,
       rx: radius,
       ry: radius,
+      comOffsetX: 0,
+      comOffsetY: 0,
       age: 0,
       barked: true,
       squash: 0.2,
@@ -845,11 +842,11 @@ export class NekopileEngine {
     Matter.Engine.update(this.matterEngine, clampedDt * 1000)
     this.processMerges()
 
-    // Check overflow above DANGER_Y
+    // Check overflow above DANGER_Y using exact compound bounds
     let overflowing = false
     for (const ent of this.entities.values()) {
       if (ent.age < 1.2) continue
-      if (ent.body.position.y - ent.ry < DANGER_Y) {
+      if (ent.body.bounds.min.y < DANGER_Y) {
         overflowing = true
         break
       }
