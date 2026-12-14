@@ -19,24 +19,24 @@ COLLIDERS_TS = os.path.join(ROOT, "src", "data", "spriteColliders.ts")
 
 SHEETS = [
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_flat_sheet1_1797160176823.jpg"),
-        "layout": "2x2",
-        "names": ["cat_0", "cat_1", "cat_2", "cat_3"],
+        "path": os.path.join(BRAIN_DIR, "nekopile_extreme_wide_1797209147757.jpg"),
+        "layout": "3x1",
+        "names": ["cat_1", "cat_5", "cat_7"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_flat_sheet2_1797160189791.jpg"),
-        "layout": "2x2",
-        "names": ["cat_4", "cat_5", "cat_6", "cat_7"],
+        "path": os.path.join(BRAIN_DIR, "nekopile_extreme_tall_1797209160142.jpg"),
+        "layout": "1x3",
+        "names": ["cat_4", "cat_6", "cat_11"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_flat_sheet3_1797160188165.jpg"),
+        "path": os.path.join(BRAIN_DIR, "nekopile_extreme_geo_1797209160013.jpg"),
         "layout": "2x2",
-        "names": ["cat_8", "cat_9", "cat_10", "cat_11"],
+        "names": ["cat_0", "cat_2", "cat_3", "cat_8"],
     },
     {
-        "path": os.path.join(BRAIN_DIR, "nekopile_flat_sheet4_1797160183105.jpg"),
-        "layout": "1x2",
-        "names": ["cat_12", "hairball"],
+        "path": os.path.join(BRAIN_DIR, "nekopile_extreme_boss_1797209162118.jpg"),
+        "layout": "2x2",
+        "names": ["cat_9", "cat_10", "cat_12", "hairball"],
     },
 ]
 
@@ -47,38 +47,146 @@ def is_near_white(r: int, g: int, b: int) -> bool:
     return mn > 232 and (mx - mn) < 24
 
 
-def find_quiet_split(img: Image.Image, axis: str, x0: int, y0: int, x1: int, y1: int) -> int:
+def find_quiet_split(
+    img: Image.Image,
+    axis: str,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    lo_frac: float = 0.36,
+    hi_frac: float = 0.64,
+) -> int:
     px = img.load()
     if axis == "y":
-        lo = y0 + int((y1 - y0) * 0.36)
-        hi = y0 + int((y1 - y0) * 0.64)
-        best_y = (y0 + y1) // 2
-        best_score = 10**9
+        lo = y0 + int((y1 - y0) * lo_frac)
+        hi = y0 + int((y1 - y0) * hi_frac)
+        scores: list[tuple[int, int]] = []
         for y in range(lo, hi):
             ink = 0
             for x in range(x0, x1, 2):
                 r, g, b = px[x, y][:3]
                 if not is_near_white(r, g, b):
                     ink += 1
-            if ink < best_score:
-                best_score = ink
-                best_y = y
-        return best_y
+            scores.append((y, ink))
     else:
-        lo = x0 + int((x1 - x0) * 0.36)
-        hi = x0 + int((x1 - x0) * 0.64)
-        best_x = (x0 + x1) // 2
-        best_score = 10**9
+        lo = x0 + int((x1 - x0) * lo_frac)
+        hi = x0 + int((x1 - x0) * hi_frac)
+        scores = []
         for x in range(lo, hi):
             ink = 0
             for y in range(y0, y1, 2):
                 r, g, b = px[x, y][:3]
                 if not is_near_white(r, g, b):
                     ink += 1
-            if ink < best_score:
-                best_score = ink
-                best_x = x
-        return best_x
+            scores.append((x, ink))
+
+    if not scores:
+        return (y0 + y1) // 2 if axis == "y" else (x0 + x1) // 2
+
+    # Pick center of widest contiguous zero-ink band if available
+    best_band: tuple[int, int] | None = None
+    cur_start: int | None = None
+    cur_end = 0
+    for pos, ink in scores:
+        if ink == 0:
+            if cur_start is None:
+                cur_start = pos
+            cur_end = pos
+        else:
+            if cur_start is not None:
+                if best_band is None or (cur_end - cur_start) > (best_band[1] - best_band[0]):
+                    best_band = (cur_start, cur_end)
+                cur_start = None
+    if cur_start is not None:
+        if best_band is None or (cur_end - cur_start) > (best_band[1] - best_band[0]):
+            best_band = (cur_start, cur_end)
+    if best_band is not None:
+        return (best_band[0] + best_band[1]) // 2
+
+    return min(scores, key=lambda t: t[1])[0]
+
+
+def split_by_islands(img: Image.Image, expected_count: int) -> list[Image.Image]:
+    """Separate diagonally close sprites cleanly without straight-cut clipping."""
+    w, h = img.size
+    px = img.load()
+    visited = bytearray(w * h)
+    # First flood outer white background
+    q = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            r, g, b = px[x, y][:3]
+            if is_near_white(r, g, b) and not visited[y * w + x]:
+                visited[y * w + x] = 1
+                q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            r, g, b = px[x, y][:3]
+            if is_near_white(r, g, b) and not visited[y * w + x]:
+                visited[y * w + x] = 1
+                q.append((x, y))
+    while q:
+        cx, cy = q.popleft()
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                idx = ny * w + nx
+                if not visited[idx]:
+                    r, g, b = px[nx, ny][:3]
+                    if is_near_white(r, g, b):
+                        visited[idx] = 1
+                        q.append((nx, ny))
+
+    # Find connected foreground islands
+    islands: list[tuple[float, list[tuple[int, int]]]] = []
+    for y in range(h):
+        for x in range(w):
+            idx = y * w + x
+            if visited[idx]:
+                continue
+            r, g, b = px[x, y][:3]
+            if is_near_white(r, g, b):
+                visited[idx] = 1
+                continue
+            pts: list[tuple[int, int]] = []
+            visited[idx] = 1
+            iq = deque([(x, y)])
+            sum_x = 0
+            while iq:
+                cx, cy = iq.popleft()
+                pts.append((cx, cy))
+                sum_x += cx
+                for nx in range(max(0, cx - 2), min(w, cx + 3)):
+                    for ny in range(max(0, cy - 2), min(h, cy + 3)):
+                        nidx = ny * w + nx
+                        if not visited[nidx]:
+                            rr, gg, bb = px[nx, ny][:3]
+                            if not is_near_white(rr, gg, bb):
+                                visited[nidx] = 1
+                                iq.append((nx, ny))
+            if len(pts) > w * h * 0.004:
+                islands.append((sum_x / len(pts), pts))
+
+    islands.sort(key=lambda item: item[0])
+    if len(islands) != expected_count:
+        sx1 = find_quiet_split(img, "x", 0, 0, w, h, 0.22, 0.44)
+        sx2 = find_quiet_split(img, "x", 0, 0, w, h, 0.56, 0.78)
+        return [img.crop((0, 0, sx1, h)), img.crop((sx1, 0, sx2, h)), img.crop((sx2, 0, w, h))]
+
+    out: list[Image.Image] = []
+    for _, pts in islands:
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        x0 = max(0, min(xs) - 8)
+        y0 = max(0, min(ys) - 8)
+        x1 = min(w, max(xs) + 9)
+        y1 = min(h, max(ys) + 9)
+        canvas = Image.new("RGB", (x1 - x0, y1 - y0), (255, 255, 255))
+        cpx = canvas.load()
+        for px_x, px_y in pts:
+            cpx[px_x - x0, px_y - y0] = px[px_x, px_y]
+        out.append(canvas)
+    return out
 
 
 def split_sheet(img: Image.Image, layout: str) -> list[Image.Image]:
@@ -86,6 +194,12 @@ def split_sheet(img: Image.Image, layout: str) -> list[Image.Image]:
     if layout == "1x2":
         sx = find_quiet_split(img, "x", 0, 0, w, h)
         return [img.crop((0, 0, sx, h)), img.crop((sx, 0, w, h))]
+    if layout == "3x1":
+        sy1 = find_quiet_split(img, "y", 0, 0, w, h, 0.22, 0.44)
+        sy2 = find_quiet_split(img, "y", 0, 0, w, h, 0.56, 0.78)
+        return [img.crop((0, 0, w, sy1)), img.crop((0, sy1, w, sy2)), img.crop((0, sy2, w, h))]
+    if layout == "1x3":
+        return split_by_islands(img, 3)
     sy = find_quiet_split(img, "y", 0, 0, w, h)
     sx_top = find_quiet_split(img, "x", 0, 0, w, sy)
     sx_bot = find_quiet_split(img, "x", 0, sy, w, h)
@@ -204,9 +318,9 @@ def cutout_transparent(crop: Image.Image, punch_donut_hole: bool = False) -> Ima
     return rgba.resize((nw, nh), Image.Resampling.LANCZOS)
 
 
-def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict]:
+def fit_compound_circles(sprite: Image.Image, max_circles: int = 14) -> list[dict]:
     w, h = sprite.size
-    grid = 64
+    grid = 80
     scale = grid / max(w, h)
     gw = max(12, int(round(w * scale)))
     gh = max(12, int(round(h * scale)))
@@ -218,9 +332,21 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
     if total_solid == 0:
         return [{"nx": 0.0, "ny": 0.0, "nr": 0.4}]
 
-    # Distance from each solid pixel to nearest non-solid pixel (or outside border)
+    # Distance from each solid pixel to nearest non-solid boundary pixel (or outside border)
     dist = [[0.0] * gw for _ in range(gh)]
-    outside = [(x, y) for y in range(gh) for x in range(gw) if not solid[y][x]]
+    outside: list[tuple[int, int]] = []
+    for y in range(gh):
+        for x in range(gw):
+            if solid[y][x]:
+                continue
+            adj = False
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1),
+                           (x - 1, y - 1), (x + 1, y - 1), (x - 1, y + 1), (x + 1, y + 1)):
+                if 0 <= nx < gw and 0 <= ny < gh and solid[ny][nx]:
+                    adj = True
+                    break
+            if adj:
+                outside.append((x, y))
     for x in range(-1, gw + 1):
         outside.append((x, -1))
         outside.append((x, gh))
@@ -241,7 +367,7 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
 
     covered = [[False] * gw for _ in range(gh)]
     circles: list[dict] = []
-    min_r = 1.9
+    min_r = 1.25
 
     for _ in range(max_circles):
         best_score = -1.0
@@ -275,14 +401,14 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
             "ny": round((cy + 0.5) / gh - 0.5, 4),
             "nr": round(phys_r / max(gw, gh), 4),
         })
-        mark_r2 = (cr * 1.04) ** 2
+        mark_r2 = (cr * 1.14) ** 2
         for yy in range(gh):
             for xx in range(gw):
                 if solid[yy][xx] and (xx - cx) ** 2 + (yy - cy) ** 2 <= mark_r2:
                     covered[yy][xx] = True
 
         uncovered = sum(1 for y in range(gh) for x in range(gw) if solid[y][x] and not covered[y][x])
-        if uncovered / total_solid < 0.055 and len(circles) >= 2:
+        if uncovered / total_solid < 0.035 and len(circles) >= 3:
             break
 
     # Foot-anchor pass: ensure slender legs at bottom left/right stand solidly on floor
@@ -290,7 +416,7 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
         lowest = None
         for y in range(gh - 1, int(gh * 0.65), -1):
             for x in range(x_lo, x_hi):
-                if solid[y][x] and not covered[y][x] and dist[y][x] >= 1.15:
+                if solid[y][x] and not covered[y][x] and dist[y][x] >= 1.1:
                     # Check it is genuinely outside existing circles
                     far_enough = True
                     for c in circles:
@@ -301,7 +427,7 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
                             far_enough = False
                             break
                     if far_enough:
-                        lowest = (x, y, max(2.1, dist[y][x]))
+                        lowest = (x, y, max(1.8, dist[y][x]))
                         break
             if lowest:
                 break
@@ -318,12 +444,18 @@ def fit_compound_circles(sprite: Image.Image, max_circles: int = 8) -> list[dict
     return circles
 
 
+def sort_key(name: str) -> tuple[int, int]:
+    if name.startswith("cat_"):
+        return (0, int(name.split("_")[1]))
+    return (1, 0)
+
+
 def main() -> None:
     os.makedirs(SPRITES_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(DEBUG_OUT), exist_ok=True)
 
-    colliders: dict[str, dict] = {}
-    extracted: list[tuple[str, Image.Image]] = []
+    colliders_raw: dict[str, dict] = {}
+    extracted_raw: list[tuple[str, Image.Image]] = []
 
     for sheet in SHEETS:
         img = Image.open(sheet["path"]).convert("RGB")
@@ -334,9 +466,14 @@ def main() -> None:
             sprite.save(out_path, format="PNG", optimize=True)
             circles = fit_compound_circles(sprite)
             w, h = sprite.size
-            colliders[name] = {"w": w, "h": h, "circles": circles}
-            extracted.append((name, sprite))
-            print(f"Extracted {name}: {w}x{h}, {len(circles)} collider circles")
+            colliders_raw[name] = {"w": w, "h": h, "circles": circles}
+            extracted_raw.append((name, sprite))
+
+    extracted = sorted(extracted_raw, key=lambda item: sort_key(item[0]))
+    colliders = {name: colliders_raw[name] for name, _ in extracted}
+    for name, sp in extracted:
+        w, h = sp.size
+        print(f"Extracted {name}: {w}x{h}, {len(colliders[name]['circles'])} collider circles")
 
     # Write TypeScript collider table
     ts_lines = [

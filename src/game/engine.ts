@@ -140,6 +140,36 @@ export function effectiveTraits(traits: TraitId[]): Set<TraitId> {
   return new Set(traits)
 }
 
+export function computeCatDimensions(
+  rank: number,
+  traits: TraitId[]
+): {
+  key: string
+  spec: (typeof SPRITE_COLLIDERS)[string]
+  target: number
+  drawW: number
+  drawH: number
+  marginX: number
+  spawnY: number
+} {
+  const eff = effectiveTraits(traits)
+  let scale = 1.0
+  if (eff.has('miniature')) scale *= 0.78
+  if (eff.has('royal')) scale *= 1.25
+
+  const isHairball = rank < 0
+  const safeRank = isHairball ? -1 : Math.max(0, Math.min(CAT_BREEDS.length - 1, rank))
+  const key = isHairball ? 'hairball' : CAT_BREEDS[safeRank].spriteKey
+  const spec = SPRITE_COLLIDERS[key]
+  const target = (isHairball ? 40 : CAT_BREEDS[safeRank].targetSize) * scale
+  const maxSpecDim = Math.max(spec.w, spec.h)
+  const drawW = (spec.w / maxSpecDim) * target
+  const drawH = (spec.h / maxSpecDim) * target
+  const marginX = Math.min(YARD_W * 0.45, Math.max(18, drawW * 0.5 + 4))
+  const spawnY = Math.max(22, Math.min(62, drawH * 0.46))
+  return { key, spec, target, drawW, drawH, marginX, spawnY }
+}
+
 export class NekopileEngine {
   public matterEngine: Matter.Engine
   public entities: Map<number, YardEntity> = new Map()
@@ -322,12 +352,14 @@ export class NekopileEngine {
     const card = this.hand[idx]
     this.hand.splice(idx, 1)
 
-    const clampedX = Math.max(28, Math.min(YARD_W - 28, dropX))
+    const dropRank = card.kind === 'hairball' ? -1 : (card.rank ?? 0)
+    const dropDims = computeCatDimensions(dropRank, card.traits)
+    const clampedX = Math.max(dropDims.marginX, Math.min(YARD_W - dropDims.marginX, dropX))
     const eff = effectiveTraits(card.traits)
 
     if (card.kind === 'cat') {
       const rank = card.rank ?? 0
-      this.spawnCat(rank, clampedX, 34, [...card.traits])
+      this.spawnCat(rank, clampedX, dropDims.spawnY, [...card.traits])
       sfx.drop()
 
       // Pack trait (ねこじゃらし): auto-drop another cat from draw pile
@@ -335,11 +367,16 @@ export class NekopileEngine {
         const extraIdx = this.drawPile.findIndex((c) => c.kind === 'cat')
         if (extraIdx !== -1) {
           const [extra] = this.drawPile.splice(extraIdx, 1)
+          const extraDims = computeCatDimensions(extra.rank ?? 0, extra.traits)
           const offset = (Math.random() - 0.5) * 44
+          const extraX = Math.max(
+            extraDims.marginX,
+            Math.min(YARD_W - extraDims.marginX, clampedX + offset)
+          )
           this.spawnCat(
             extra.rank ?? 0,
-            Math.max(28, Math.min(YARD_W - 28, clampedX + offset)),
-            16,
+            extraX,
+            Math.max(16, extraDims.spawnY - 12),
             [...extra.traits]
           )
           if (!extra.traits.includes('fostered')) {
@@ -355,7 +392,7 @@ export class NekopileEngine {
         this.spawnPopup(clampedX, 56, '⏳ あずかり完了', '#888', 0.85)
       }
     } else if (card.kind === 'hairball') {
-      this.spawnHairball(clampedX, 34)
+      this.spawnHairball(clampedX, dropDims.spawnY)
       sfx.bonk()
       this.discardPile.push(card)
     } else if (card.kind === 'trainer') {
@@ -464,19 +501,12 @@ export class NekopileEngine {
 
   public spawnCat(rank: number, x: number, y: number, traits: TraitId[]): YardEntity {
     const safeRank = Math.max(0, Math.min(CAT_BREEDS.length - 1, rank))
-    const breed = CAT_BREEDS[safeRank]
     const eff = effectiveTraits(traits)
 
-    let scale = 1.0
-    if (eff.has('miniature')) scale *= 0.78
-    if (eff.has('royal')) scale *= 1.25
-
-    const spec = SPRITE_COLLIDERS[breed.spriteKey]
-    const target = breed.targetSize * scale
-    const maxSpecDim = Math.max(spec.w, spec.h)
-    const drawW = (spec.w / maxSpecDim) * target
-    const drawH = (spec.h / maxSpecDim) * target
+    const { spec, target, drawW, drawH, marginX } = computeCatDimensions(safeRank, traits)
     const radius = target * 0.45
+    const safeX = Math.max(marginX, Math.min(YARD_W - marginX, x))
+    const safeY = Math.min(YARD_H - drawH * 0.48 - 4, y)
 
     const isSleepy = eff.has('sleepy')
     const baseOpts: Matter.IChamferableBodyDefinition = {
@@ -488,13 +518,13 @@ export class NekopileEngine {
     }
 
     const subBodies = spec.circles.map((c) =>
-      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(3.2, c.nr * target), baseOpts)
+      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(2.4, c.nr * target), baseOpts)
     )
     const body =
       subBodies.length === 1
         ? (() => {
             const b = subBodies[0]
-            Matter.Body.setPosition(b, { x, y })
+            Matter.Body.setPosition(b, { x: safeX, y: safeY })
             return b
           })()
         : Matter.Body.create({
@@ -510,7 +540,7 @@ export class NekopileEngine {
     if (subBodies.length > 1) {
       comOffsetX = body.position.x
       comOffsetY = body.position.y
-      Matter.Body.setPosition(body, { x, y })
+      Matter.Body.setPosition(body, { x: safeX, y: safeY })
     }
 
     Matter.Composite.add(this.matterEngine.world, body)
@@ -545,8 +575,8 @@ export class NekopileEngine {
     // Victory check on King (rank 12)
     if (safeRank === CAT_BREEDS.length - 1 && !this.endless && this.modal.type === 'none') {
       sfx.fanfare()
-      this.spawnParticles(x, y, 28, '#ffd166', 'star')
-      this.spawnPopup(x, y - 30, 'おおねこ様 降臨!!', '#eb4d3d', 1.45)
+      this.spawnParticles(safeX, safeY, 28, '#ffd166', 'star')
+      this.spawnPopup(safeX, safeY - 30, 'おおねこ様 降臨!!', '#eb4d3d', 1.45)
       this.modal = { type: 'victory' }
       this.onUiChange()
     }
@@ -555,12 +585,10 @@ export class NekopileEngine {
   }
 
   public spawnHairball(x: number, y: number): YardEntity {
-    const spec = SPRITE_COLLIDERS['hairball']
-    const target = 46
-    const maxSpecDim = Math.max(spec.w, spec.h)
-    const drawW = (spec.w / maxSpecDim) * target
-    const drawH = (spec.h / maxSpecDim) * target
+    const { spec, target, drawW, drawH, marginX } = computeCatDimensions(-1, [])
     const radius = target * 0.45
+    const safeX = Math.max(marginX, Math.min(YARD_W - marginX, x))
+    const safeY = Math.min(YARD_H - drawH * 0.48 - 4, y)
     const baseOpts: Matter.IChamferableBodyDefinition = {
       restitution: 0.25,
       friction: 0.7,
@@ -568,7 +596,7 @@ export class NekopileEngine {
       label: 'hairball',
     }
     const subBodies = spec.circles.map((c) =>
-      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(3.2, c.nr * target), baseOpts)
+      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(2.4, c.nr * target), baseOpts)
     )
     const body = Matter.Body.create({
       parts: subBodies,
@@ -578,7 +606,7 @@ export class NekopileEngine {
     })
     const comOffsetX = body.position.x
     const comOffsetY = body.position.y
-    Matter.Body.setPosition(body, { x, y })
+    Matter.Body.setPosition(body, { x: safeX, y: safeY })
     Matter.Composite.add(this.matterEngine.world, body)
 
     const ent: YardEntity = {
@@ -746,18 +774,24 @@ export class NekopileEngine {
         this.spawnPopup(mx, my, '🌈 SUPER KING! +2000🐟', '#ff6b57', 1.4)
         sfx.fanfare()
       } else {
-        const created = this.spawnCat(nextRank, mx, my, nextTraits)
+        const nextDims = computeCatDimensions(nextRank, nextTraits)
+        const safeMx = Math.max(nextDims.marginX, Math.min(YARD_W - nextDims.marginX, mx))
+        const safeMy = Math.max(
+          nextDims.spawnY,
+          Math.min(YARD_H - nextDims.drawH * 0.48 - 4, my)
+        )
+        const created = this.spawnCat(nextRank, safeMx, safeMy, nextTraits)
         created.squash = 0.36
         created.expression = 'happy'
         created.exprTimer = 0.9
         const breed = CAT_BREEDS[nextRank]
         sfx.merge(breed.pitch)
-        this.spawnParticles(mx, my, 10 + nextRank, '#ffd166', 'star')
-        this.spawnParticles(mx, my, 1, '#eb4d3d', 'ring')
+        this.spawnParticles(safeMx, safeMy, 10 + nextRank, '#ffd166', 'star')
+        this.spawnParticles(safeMx, safeMy, 1, '#eb4d3d', 'ring')
         const sfxWords = ['ぽふっ!', 'にゃん!', 'むぎゅ!', 'ぽんっ!', 'どーん!']
         const word = sfxWords[nextRank % sfxWords.length]
-        this.spawnPopup(mx, my - 26, word, '#eb4d3d', 1.1 + nextRank * 0.03)
-        this.spawnPopup(mx, my - 6, `+${fishGain}  +$${moneyGain}`, '#1e2e52', 0.95)
+        this.spawnPopup(safeMx, safeMy - 26, word, '#eb4d3d', 1.1 + nextRank * 0.03)
+        this.spawnPopup(safeMx, safeMy - 6, `+${fishGain}  +$${moneyGain}`, '#1e2e52', 0.95)
       }
 
       this.totalMerges += 1
@@ -852,10 +886,11 @@ export class NekopileEngine {
         const promoSteps = this.hasTag('ceo') ? 2 : 1
         const newRank = Math.min(CAT_BREEDS.length - 1, a.rank + promoSteps)
         const traits = [...a.traits]
-        const px = Math.max(40, Math.min(YARD_W - 40, a.body.position.x))
+        const promoDims = computeCatDimensions(newRank, traits)
+        const px = Math.max(promoDims.marginX, Math.min(YARD_W - promoDims.marginX, a.body.position.x))
         Matter.Composite.remove(this.matterEngine.world, a.body)
         this.entities.delete(a.body.id)
-        this.spawnCat(newRank, px, 28, traits)
+        this.spawnCat(newRank, px, promoDims.spawnY, traits)
         this.spawnPopup(px, 50, `🚀 昇格!`, '#ff6b57', 1.2)
         sfx.merge(1.2)
       }

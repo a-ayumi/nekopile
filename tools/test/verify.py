@@ -32,16 +32,18 @@ def main():
             page.wait_for_function("() => window.__nekopile && window.__nekopile.spritesReady()")
             page.wait_for_timeout(200)
 
-            # Spawn diverse Felidae shapes so we can inspect all silhouettes!
+            # Spawn extreme silhouettes & 8x size range across the full spectrum!
             page.evaluate("""() => {
                 const g = window.__nekopile;
-                g.spawn(3, 82, 320, []);  // ドーナツねこ
-                g.spawn(4, 175, 320, []); // スフィンクス (arch)
-                g.spawn(5, 275, 320, []); // マヌルネコ (loaf)
-                g.spawn(6, 110, 210, []); // サーバル (L-shape)
-                g.spawn(8, 235, 210, []); // ヒョウ (bridge)
-                g.spawn(11, 175, 110, []); // ライオン
-                g.step(1/60, 120);
+                g.spawn(0, 48, 360, []);   // A: tiny pebble kitten (30px)
+                g.spawn(1, 95, 310, []);   // 2: ultra-long noodle baguette bar
+                g.spawn(3, 185, 340, []);  // 4: hollow donut ring
+                g.spawn(4, 295, 310, []);  // 5: tall narrow Sphynx arch
+                g.spawn(5, 130, 225, []);  // 6: flat wide Pallas pancake loaf
+                g.spawn(6, 62, 165, []);   // 7: skyscraper L-shape Serval
+                g.spawn(9, 250, 175, []);  // 10: 5-point X-starfish Snow Leopard
+                g.spawn(11, 185, 95, []);  // Q: towering sunburst Lion
+                g.step(1/60, 140);
             }""")
             page.wait_for_timeout(200)
             page.screenshot(path=os.path.join(SHOTS, "pc_sunny.png"))
@@ -52,6 +54,18 @@ def main():
             page.screenshot(path=os.path.join(SHOTS, "pc_glossary.png"))
             page.click(".modal-footer button")
             page.wait_for_timeout(150)
+
+            # Wall-clamp sanity check on giant rank 11 Lion near left wall (x = 5)
+            clamp_pos = page.evaluate("""() => {
+                const g = window.__nekopile;
+                g.spawn(11, 5, 110, []);
+                g.step(1/60, 30);
+                const ents = Array.from(g.engine.entities.values());
+                const last = ents[ents.length - 1];
+                return { x: last.body.position.x, y: last.body.position.y };
+            }""")
+            print("Wall-clamp test pos:", clamp_pos)
+            assert 0 < clamp_pos["x"] < 360 and 0 < clamp_pos["y"] < 440, f"Invalid clamped pos: {clamp_pos}"
 
             # Test merge
             before = page.evaluate("window.__nekopile.state()")
@@ -82,11 +96,12 @@ def main():
             mpage.evaluate("""() => {
                 const g = window.__nekopile;
                 g.setPalette('sunny');
-                g.spawn(0, 95, 330, ['friendly']);
-                g.spawn(3, 180, 320, []); // Donut
-                g.spawn(6, 260, 300, []); // Serval
-                g.spawn(4, 155, 210, []); // Sphynx
-                g.step(1/60, 110);
+                g.spawn(0, 52, 360, ['friendly']); // Tiny pebble kitten
+                g.spawn(1, 145, 340, []);          // Ultra-long noodle bar
+                g.spawn(2, 275, 340, []);          // Sharp onigiri triangle
+                g.spawn(3, 180, 230, []);          // Hollow donut
+                g.spawn(4, 92, 220, []);           // Tall narrow Sphynx arch
+                g.step(1/60, 120);
             }""")
             mpage.wait_for_timeout(200)
             mpage.screenshot(path=os.path.join(SHOTS, "mobile_sunny.png"))

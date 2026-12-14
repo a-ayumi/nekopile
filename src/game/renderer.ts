@@ -1,11 +1,11 @@
 import { CAT_BREEDS, type TraitId } from '../data/cats'
 import type { Palette } from '../data/palettes'
-import { SPRITE_COLLIDERS } from '../data/spriteColliders'
 import {
   DANGER_Y,
   OVERFLOW_LIMIT,
   YARD_H,
   YARD_W,
+  computeCatDimensions,
   effectiveTraits,
   type NekopileEngine,
   type YardEntity,
@@ -54,7 +54,8 @@ export function drawCatPortrait(
     const pad = 4
     const availW = w - pad * 2
     const availH = h - pad * 2
-    const sc = Math.min(availW / img.naturalWidth, availH / img.naturalHeight)
+    const sizeHint = rank === 0 ? 0.72 : rank === 2 ? 0.86 : 1.0
+    const sc = Math.min(availW / img.naturalWidth, availH / img.naturalHeight) * sizeHint
     const dw = img.naturalWidth * sc
     const dh = img.naturalHeight * sc
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
@@ -149,34 +150,30 @@ export class YardRenderer {
 
     // Drag drop guide line & preview cat sprite
     if (preview.active) {
-      const px = Math.max(28, Math.min(YARD_W - 28, preview.x))
+      const isDroppableBody = preview.rank >= -1
+      const dims = isDroppableBody ? computeCatDimensions(preview.rank, preview.traits) : null
+      const margin = dims ? dims.marginX : 28
+      const py = dims ? dims.spawnY : 42
+      const px = Math.max(margin, Math.min(YARD_W - margin, preview.x))
+
       ctx.save()
       ctx.strokeStyle = '#ffffff'
       ctx.lineWidth = 2.5
       ctx.setLineDash([6, 6])
       ctx.globalAlpha = 0.7
       ctx.beginPath()
-      ctx.moveTo(px, 34)
+      ctx.moveTo(px, py)
       ctx.lineTo(px, YARD_H - 6)
       ctx.stroke()
       ctx.restore()
 
       ctx.save()
-      ctx.translate(px, 42)
+      ctx.translate(px, py)
       ctx.globalAlpha = 0.9
-      if (preview.rank >= 0 || preview.rank === -1) {
-        const key = preview.rank === -1 ? 'hairball' : CAT_BREEDS[preview.rank].spriteKey
-        const spec = SPRITE_COLLIDERS[key]
-        const eff = effectiveTraits(preview.traits)
-        let sc = 1
-        if (eff.has('miniature')) sc *= 0.78
-        if (eff.has('royal')) sc *= 1.25
-        const target = (preview.rank === -1 ? 46 : CAT_BREEDS[preview.rank].targetSize) * sc
-        const dw = (spec.w / Math.max(spec.w, spec.h)) * target
-        const dh = (spec.h / Math.max(spec.w, spec.h)) * target
-        const img = getSprite(key)
+      if (dims) {
+        const img = getSprite(dims.key)
         if (img) {
-          ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh)
+          ctx.drawImage(img, -dims.drawW / 2, -dims.drawH / 2, dims.drawW, dims.drawH)
         }
       } else {
         ctx.fillStyle = palette.accent3

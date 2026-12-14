@@ -10,19 +10,19 @@ export interface CatBreed {
 }
 
 export const CAT_BREEDS: CatBreed[] = [
-  { rank: 0, label: 'A', name: 'こねこ', spriteKey: 'cat_0', targetSize: 44, fish: 10, pitch: 1.75, blurb: 'ギザギザもふもふの小さな毛玉こねこ' },
-  { rank: 1, label: '2', name: 'くつした', spriteKey: 'cat_1', targetSize: 54, fish: 20, pitch: 1.58, blurb: 'ちょこんとおすわりの白黒ハチワレ猫' },
-  { rank: 2, label: '3', name: 'みけねこ', spriteKey: 'cat_2', targetSize: 64, fish: 30, pitch: 1.42, blurb: 'おむすび型で底が平らな三毛猫' },
-  { rank: 3, label: '4', name: 'ドーナツねこ', spriteKey: 'cat_3', targetSize: 74, fish: 45, pitch: 1.3, blurb: 'まるごと輪っかになった変なトラ猫！' },
-  { rank: 4, label: '5', name: 'スフィンクス', spriteKey: 'cat_4', targetSize: 84, fish: 65, pitch: 1.2, blurb: '背中を弓なりに反らせたアーチ型' },
-  { rank: 5, label: '6', name: 'マヌルネコ', spriteKey: 'cat_5', targetSize: 92, fish: 90, pitch: 1.08, blurb: 'しっぽを敷いて座るジト目のもちもち塊' },
-  { rank: 6, label: '7', name: 'サーバル', spriteKey: 'cat_6', targetSize: 100, fish: 125, pitch: 1.0, blurb: '長〜い首とデカ耳の L 字ハンター' },
-  { rank: 7, label: '8', name: 'チーター', spriteKey: 'cat_7', targetSize: 110, fish: 170, pitch: 0.92, blurb: 'びゅーんと足を伸ばす流線型スプリンター' },
-  { rank: 8, label: '9', name: 'ヒョウ', spriteKey: 'cat_8', targetSize: 116, fish: 230, pitch: 0.84, blurb: '4本足で立って橋になる Π 字ポーズ' },
-  { rank: 9, label: '10', name: 'ユキヒョウ', spriteKey: 'cat_9', targetSize: 124, fish: 310, pitch: 0.76, blurb: '太いしっぽをくわえて丸まる銀白大玉' },
-  { rank: 10, label: 'J', name: 'トラ', spriteKey: 'cat_10', targetSize: 134, fish: 420, pitch: 0.68, blurb: 'ごっつい四角ボディと陽気な笑顔！' },
-  { rank: 11, label: 'Q', name: 'ライオン', spriteKey: 'cat_11', targetSize: 146, fish: 560, pitch: 0.6, blurb: 'ギザギザたてがみのお豆スタイル百獣の王' },
-  { rank: 12, label: 'K', name: 'おおねこ様', spriteKey: 'cat_12', targetSize: 160, fish: 800, pitch: 0.52, blurb: '王冠＆バンザイの超巨大神猫！出現で勝利！' },
+  { rank: 0, label: 'A', name: 'こねこ', spriteKey: 'cat_0', targetSize: 30, fish: 10, pitch: 1.75, blurb: 'すき間にすっぽり落ちる超ミニ毛玉こねこ' },
+  { rank: 1, label: '2', name: 'くつした', spriteKey: 'cat_1', targetSize: 94, fish: 20, pitch: 1.58, blurb: 'びよ〜んと極細ロング！シーソーになる白黒のびねこ棒' },
+  { rank: 2, label: '3', name: 'みけねこ', spriteKey: 'cat_2', targetSize: 66, fish: 30, pitch: 1.42, blurb: '角がパキッと尖った平底おむすび三角の三毛猫' },
+  { rank: 3, label: '4', name: 'ドーナツねこ', spriteKey: 'cat_3', targetSize: 90, fish: 45, pitch: 1.3, blurb: 'こねこがすっぽり入る大穴あきの O 字リング猫！' },
+  { rank: 4, label: '5', name: 'スフィンクス', spriteKey: 'cat_4', targetSize: 116, fish: 65, pitch: 1.2, blurb: '下をくぐれる極細ハイアーチの ∩ 字トンネル猫' },
+  { rank: 5, label: '6', name: 'マヌルネコ', spriteKey: 'cat_5', targetSize: 152, fish: 90, pitch: 1.08, blurb: 'ぺったんこに横に伸びきった超ワイド食パン板ねこ' },
+  { rank: 6, label: '7', name: 'サーバル', spriteKey: 'cat_6', targetSize: 162, fish: 125, pitch: 1.0, blurb: '高層ビル級に首が長すぎる極端 L 字フック猫！' },
+  { rank: 7, label: '8', name: 'チーター', spriteKey: 'cat_7', targetSize: 178, fish: 170, pitch: 0.92, blurb: 'ゆらゆら揺れる巨大 C 字ブーメラン跳躍スプリンター' },
+  { rank: 8, label: '9', name: 'ヒョウ', spriteKey: 'cat_8', targetSize: 174, fish: 230, pitch: 0.84, blurb: '庭の半分に架かる巨大 Π 字テーブル鉄橋ポーズ' },
+  { rank: 9, label: '10', name: 'ユキヒョウ', spriteKey: 'cat_9', targetSize: 170, fish: 310, pitch: 0.76, blurb: '手足としっぽを大の字に広げた巨大 X 字ヒトデ猫！' },
+  { rank: 10, label: 'J', name: 'トラ', spriteKey: 'cat_10', targetSize: 180, fish: 420, pitch: 0.68, blurb: '転がらずに積めるどっしり直角レンガ四角ブロック！' },
+  { rank: 11, label: 'Q', name: 'ライオン', spriteKey: 'cat_11', targetSize: 206, fish: 560, pitch: 0.6, blurb: '巨大なギザギザ太陽たてがみの特大ロリポップ王！' },
+  { rank: 12, label: 'K', name: 'おおねこ様', spriteKey: 'cat_12', targetSize: 236, fish: 800, pitch: 0.52, blurb: '庭を覆い尽くす超特大バンザイ Y 字神猫！出現で勝利！' },
 ]
 
 export type TraitId =
