@@ -867,6 +867,10 @@ requestAnimationFrame(loop)
     engine.spawnCat(rank, x, y, traits)
     syncUI()
   },
+  setDebugColliders: (on: boolean) => {
+    engine.debugColliders = on
+    renderer.render(engine, getPalette(), dragPreview)
+  },
   openShop: () => engine.openShop(),
   openWash: () => engine.openWash(),
 }

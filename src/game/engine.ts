@@ -23,6 +23,7 @@ export const MAX_TAGS = 5
 export const BASE_HAND_SIZE = 3
 export const MAX_HAND_SIZE = 7
 export const HANDS_PER_GOAL = 5
+export const FIXED_STEP = 1 / 120
 
 export type CardKind = 'cat' | 'trainer' | 'hairball'
 
@@ -195,28 +196,42 @@ export class NekopileEngine {
   public shakePower = 0
   public hitstopTimer = 0
   public time = 0
+  public debugColliders = false
 
   public modal: ModalState = { type: 'none' }
   private pendingMerges: Array<[number, number]> = []
   private pendingWashCount = 0
+  private physicsAcc = 0
   private onUiChange: () => void
 
   constructor(onUiChange: () => void) {
     this.onUiChange = onUiChange
     this.matterEngine = Matter.Engine.create({
-      gravity: { x: 0, y: 1.15, scale: 0.001 },
+      gravity: { x: 0, y: 1.0, scale: 0.001 },
+      positionIterations: 12,
+      velocityIterations: 10,
+      constraintIterations: 4,
+      enableSleeping: true,
     })
     this.setupWalls()
     this.setupCollisions()
     this.newRun()
   }
 
+  private wakeAll(): void {
+    for (const ent of this.entities.values()) {
+      Matter.Sleeping.set(ent.body, false)
+    }
+  }
+
   private setupWalls(): void {
     const thick = 48
     const wallOpts: Matter.IChamferableBodyDefinition = {
       isStatic: true,
-      restitution: 0.35,
-      friction: 0.5,
+      restitution: 0.12,
+      friction: 0.6,
+      frictionStatic: 0.9,
+      slop: 0.02,
       label: 'wall',
     }
     const floor = Matter.Bodies.rectangle(YARD_W / 2, YARD_H + thick / 2, YARD_W + thick * 2, thick, wallOpts)
@@ -261,6 +276,20 @@ export class NekopileEngine {
         }
       }
     })
+
+    // Also catch twins that become eligible while already touching (e.g. crate expiry)
+    Matter.Events.on(this.matterEngine, 'collisionActive', (ev) => {
+      for (const pair of ev.pairs) {
+        const idA = pair.bodyA.parent.id
+        const idB = pair.bodyB.parent.id
+        if (idA === idB) continue
+        const ea = this.entities.get(idA)
+        const eb = this.entities.get(idB)
+        if (ea && eb && this.canMerge(ea, eb)) {
+          this.pendingMerges.push([idA, idB])
+        }
+      }
+    })
   }
 
   public newRun(): void {
@@ -273,6 +302,7 @@ export class NekopileEngine {
     this.popups = []
     this.pendingMerges = []
     this.pendingWashCount = 0
+    this.physicsAcc = 0
 
     this.money = 12
     this.fish = 0
@@ -317,7 +347,8 @@ export class NekopileEngine {
   }
 
   private updateGravity(): void {
-    this.matterEngine.gravity.y = this.hasTag('zero_g') ? 0.34 : 1.15
+    this.matterEngine.gravity.y = this.hasTag('zero_g') ? 0.32 : 1.0
+    this.wakeAll()
   }
 
   public getAllDeckCards(): Card[] {
@@ -420,6 +451,7 @@ export class NekopileEngine {
       return
     }
     if (trainerId === 'catnip') {
+      this.wakeAll()
       for (const ent of this.entities.values()) {
         if (ent.kind === 'cat' && !ent.traits.includes('friendly')) {
           ent.traits.push('friendly')
@@ -433,6 +465,7 @@ export class NekopileEngine {
       return
     }
     if (trainerId === 'bell') {
+      this.wakeAll()
       for (const ent of this.entities.values()) {
         Matter.Body.setVelocity(ent.body, {
           x: (Math.random() - 0.5) * 9,
@@ -464,6 +497,7 @@ export class NekopileEngine {
         }
         Matter.Composite.remove(this.matterEngine.world, smallest.body)
         this.entities.delete(smallest.body.id)
+        this.wakeAll()
         if (this.hand.length < MAX_HAND_SIZE) {
           this.hand.push(rescued)
         } else {
@@ -479,15 +513,18 @@ export class NekopileEngine {
     this.handsLeft -= 1
 
     // Decrement crated counter on yard cats
+    let uncrated = false
     for (const ent of this.entities.values()) {
       if (ent.cratedHands > 0) {
         ent.cratedHands -= 1
         if (ent.cratedHands === 0) {
           ent.traits = ent.traits.filter((t) => t !== 'crated')
           this.spawnParticles(ent.body.position.x, ent.body.position.y, 8, '#ffd166', 'star')
+          uncrated = true
         }
       }
     }
+    if (uncrated) this.wakeAll()
 
     this.drawHand(BASE_HAND_SIZE)
 
@@ -497,6 +534,79 @@ export class NekopileEngine {
         this.openDiscipline()
       }
     }
+  }
+
+  private createPolygonCompoundBody(
+    spec: (typeof SPRITE_COLLIDERS)[string],
+    drawW: number,
+    drawH: number,
+    safeX: number,
+    safeY: number,
+    baseOpts: Matter.IChamferableBodyDefinition
+  ): { body: Matter.Body; comOffsetX: number; comOffsetY: number } {
+    const parts: Matter.Body[] = []
+    for (const poly of spec.polys) {
+      const pts = poly.map(([nx, ny]) => ({ x: nx * drawW, y: ny * drawH }))
+      Matter.Vertices.clockwiseSort(pts)
+      const c = Matter.Vertices.centre(pts)
+      const part = Matter.Body.create({
+        position: { x: c.x, y: c.y },
+        vertices: pts,
+        restitution: baseOpts.restitution,
+        friction: baseOpts.friction,
+        frictionStatic: baseOpts.frictionStatic,
+        frictionAir: baseOpts.frictionAir,
+        density: baseOpts.density,
+        slop: baseOpts.slop,
+        sleepThreshold: 45,
+        label: baseOpts.label,
+      })
+      if (part.area > 0.5) {
+        parts.push(part)
+      }
+    }
+    if (parts.length === 0) {
+      parts.push(
+        Matter.Bodies.rectangle(0, 0, Math.max(8, drawW * 0.8), Math.max(8, drawH * 0.8), baseOpts)
+      )
+    }
+
+    let comOffsetX = 0
+    let comOffsetY = 0
+    let body: Matter.Body
+    if (parts.length === 1) {
+      body = parts[0]
+      comOffsetX = body.position.x
+      comOffsetY = body.position.y
+      Matter.Body.setPosition(body, { x: safeX, y: safeY })
+    } else {
+      body = Matter.Body.create({
+        parts,
+        restitution: baseOpts.restitution,
+        friction: baseOpts.friction,
+        frictionStatic: baseOpts.frictionStatic,
+        frictionAir: baseOpts.frictionAir,
+        slop: baseOpts.slop,
+        sleepThreshold: 45,
+        label: baseOpts.label,
+      })
+      comOffsetX = body.position.x
+      comOffsetY = body.position.y
+      Matter.Body.setPosition(body, { x: safeX, y: safeY })
+    }
+    body.sleepThreshold = 45
+
+    // Post-spawn exact bounds nudge so no vertex starts embedded in a wall or floor
+    let shiftX = 0
+    let shiftY = 0
+    if (body.bounds.min.x < 2) shiftX = 2 - body.bounds.min.x
+    else if (body.bounds.max.x > YARD_W - 2) shiftX = YARD_W - 2 - body.bounds.max.x
+    if (body.bounds.max.y > YARD_H - 2) shiftY = YARD_H - 2 - body.bounds.max.y
+    if (shiftX !== 0 || shiftY !== 0) {
+      Matter.Body.translate(body, { x: shiftX, y: shiftY })
+    }
+
+    return { body, comOffsetX, comOffsetY }
   }
 
   public spawnCat(rank: number, x: number, y: number, traits: TraitId[]): YardEntity {
@@ -510,38 +620,23 @@ export class NekopileEngine {
 
     const isSleepy = eff.has('sleepy')
     const baseOpts: Matter.IChamferableBodyDefinition = {
-      restitution: isSleepy ? 0.08 : Math.max(0.14, 0.42 - safeRank * 0.022),
-      friction: isSleepy ? 0.92 : 0.42,
-      frictionAir: isSleepy ? 0.07 : 0.012,
-      density: isSleepy ? 0.0052 : 0.0018,
+      restitution: isSleepy ? 0.04 : 0.14,
+      friction: isSleepy ? 0.92 : 0.55,
+      frictionStatic: isSleepy ? 1.2 : 0.9,
+      frictionAir: isSleepy ? 0.055 : 0.018,
+      density: isSleepy ? 0.005 : 0.002,
+      slop: 0.02,
       label: `cat_${safeRank}`,
     }
 
-    const subBodies = spec.circles.map((c) =>
-      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(2.4, c.nr * target), baseOpts)
+    const { body, comOffsetX, comOffsetY } = this.createPolygonCompoundBody(
+      spec,
+      drawW,
+      drawH,
+      safeX,
+      safeY,
+      baseOpts
     )
-    const body =
-      subBodies.length === 1
-        ? (() => {
-            const b = subBodies[0]
-            Matter.Body.setPosition(b, { x: safeX, y: safeY })
-            return b
-          })()
-        : Matter.Body.create({
-            parts: subBodies,
-            restitution: baseOpts.restitution,
-            friction: baseOpts.friction,
-            frictionAir: baseOpts.frictionAir,
-            label: baseOpts.label,
-          })
-
-    let comOffsetX = 0
-    let comOffsetY = 0
-    if (subBodies.length > 1) {
-      comOffsetX = body.position.x
-      comOffsetY = body.position.y
-      Matter.Body.setPosition(body, { x: safeX, y: safeY })
-    }
 
     Matter.Composite.add(this.matterEngine.world, body)
 
@@ -575,8 +670,8 @@ export class NekopileEngine {
     // Victory check on King (rank 12)
     if (safeRank === CAT_BREEDS.length - 1 && !this.endless && this.modal.type === 'none') {
       sfx.fanfare()
-      this.spawnParticles(safeX, safeY, 28, '#ffd166', 'star')
-      this.spawnPopup(safeX, safeY - 30, 'おおねこ様 降臨!!', '#eb4d3d', 1.45)
+      this.spawnParticles(body.position.x, body.position.y, 28, '#ffd166', 'star')
+      this.spawnPopup(body.position.x, body.position.y - 30, 'おおねこ様 降臨!!', '#eb4d3d', 1.45)
       this.modal = { type: 'victory' }
       this.onUiChange()
     }
@@ -590,23 +685,22 @@ export class NekopileEngine {
     const safeX = Math.max(marginX, Math.min(YARD_W - marginX, x))
     const safeY = Math.min(YARD_H - drawH * 0.48 - 4, y)
     const baseOpts: Matter.IChamferableBodyDefinition = {
-      restitution: 0.25,
-      friction: 0.7,
+      restitution: 0.12,
+      friction: 0.65,
+      frictionStatic: 0.9,
+      frictionAir: 0.018,
       density: 0.003,
+      slop: 0.02,
       label: 'hairball',
     }
-    const subBodies = spec.circles.map((c) =>
-      Matter.Bodies.circle(c.nx * drawW, c.ny * drawH, Math.max(2.4, c.nr * target), baseOpts)
+    const { body, comOffsetX, comOffsetY } = this.createPolygonCompoundBody(
+      spec,
+      drawW,
+      drawH,
+      safeX,
+      safeY,
+      baseOpts
     )
-    const body = Matter.Body.create({
-      parts: subBodies,
-      restitution: baseOpts.restitution,
-      friction: baseOpts.friction,
-      label: baseOpts.label,
-    })
-    const comOffsetX = body.position.x
-    const comOffsetY = body.position.y
-    Matter.Body.setPosition(body, { x: safeX, y: safeY })
     Matter.Composite.add(this.matterEngine.world, body)
 
     const ent: YardEntity = {
@@ -635,6 +729,7 @@ export class NekopileEngine {
   }
 
   private triggerBarky(source: YardEntity): void {
+    this.wakeAll()
     const pos = source.body.position
     const blastRadius = source.radius * 4.2 + 55
     for (const other of this.entities.values()) {
@@ -759,11 +854,12 @@ export class NekopileEngine {
         nextTraits.push('friendly')
       }
 
-      // Remove old bodies
+      // Remove old bodies & wake supported pile
       Matter.Composite.remove(this.matterEngine.world, a.body)
       Matter.Composite.remove(this.matterEngine.world, b.body)
       this.entities.delete(idA)
       this.entities.delete(idB)
+      this.wakeAll()
 
       // Spawn merged cat (or mega bonus if endless K+K)
       const isDoubleKing = a.rank === CAT_BREEDS.length - 1 && b.rank === CAT_BREEDS.length - 1
@@ -819,7 +915,7 @@ export class NekopileEngine {
   }
 
   public step(dt: number): void {
-    const clampedDt = Math.min(dt, 1 / 30)
+    const clampedDt = Math.min(dt, 0.05)
     this.time += clampedDt
 
     // Update particles & popups even during modal
@@ -831,10 +927,7 @@ export class NekopileEngine {
       return
     }
 
-    // Apply Friendly / Timid magnetic forces
-    const list = Array.from(this.entities.values())
-    for (let i = 0; i < list.length; i++) {
-      const a = list[i]
+    for (const a of this.entities.values()) {
       a.age += clampedDt
       if (a.squash > 0) a.squash = Math.max(0, a.squash - clampedDt)
       if (a.exprTimer > 0) {
@@ -843,61 +936,76 @@ export class NekopileEngine {
           a.expression = effectiveTraits(a.traits).has('sleepy') ? 'sleepy' : 'normal'
         }
       }
-
-      if (a.kind !== 'cat') continue
-      const eff = effectiveTraits(a.traits)
-      const isFriendly = eff.has('friendly')
-      const isTimid = eff.has('timid')
-      if (isFriendly && isTimid) continue // cancel out
-
-      if (isFriendly || isTimid) {
-        let nearest: YardEntity | null = null
-        let bestDist = 180
-        for (let j = 0; j < list.length; j++) {
-          if (i === j) continue
-          const b = list[j]
-          if (b.kind !== 'cat' || b.rank !== a.rank) continue
-          const d = Math.hypot(
-            b.body.position.x - a.body.position.x,
-            b.body.position.y - a.body.position.y
-          )
-          if (d < bestDist && d > 2) {
-            bestDist = d
-            nearest = b
-          }
-        }
-        if (nearest) {
-          const dx = nearest.body.position.x - a.body.position.x
-          const dy = nearest.body.position.y - a.body.position.y
-          const dir = isFriendly ? 1 : -1
-          const strength = (isFriendly ? 0.0022 : 0.0018) * a.body.mass
-          Matter.Body.applyForce(a.body, a.body.position, {
-            x: (dx / bestDist) * strength * dir,
-            y: (dy / bestDist) * strength * dir - (isFriendly ? 0.0005 * a.body.mass : 0),
-          })
-          if (isFriendly && Math.random() < 0.04) {
-            this.spawnParticles(a.body.position.x, a.body.position.y - a.radius * 0.5, 1, '#ff6b9d', 'heart')
-          }
-        }
-      }
-
-      // Laika tag (とびだせ昇格): flew off top of screen -> promote!
-      if (this.hasTag('laika') && a.age > 0.6 && a.body.position.y < -45) {
-        const promoSteps = this.hasTag('ceo') ? 2 : 1
-        const newRank = Math.min(CAT_BREEDS.length - 1, a.rank + promoSteps)
-        const traits = [...a.traits]
-        const promoDims = computeCatDimensions(newRank, traits)
-        const px = Math.max(promoDims.marginX, Math.min(YARD_W - promoDims.marginX, a.body.position.x))
-        Matter.Composite.remove(this.matterEngine.world, a.body)
-        this.entities.delete(a.body.id)
-        this.spawnCat(newRank, px, promoDims.spawnY, traits)
-        this.spawnPopup(px, 50, `🚀 昇格!`, '#ff6b57', 1.2)
-        sfx.merge(1.2)
-      }
     }
 
-    Matter.Engine.update(this.matterEngine, clampedDt * 1000)
-    this.processMerges()
+    this.physicsAcc = Math.min(this.physicsAcc + clampedDt, 0.05)
+    while (this.physicsAcc + 1e-9 >= FIXED_STEP) {
+      const list = Array.from(this.entities.values())
+
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i]
+        if (a.kind !== 'cat') continue
+        const eff = effectiveTraits(a.traits)
+        const isFriendly = eff.has('friendly')
+        const isTimid = eff.has('timid')
+        if (isFriendly && isTimid) continue
+
+        if (isFriendly || isTimid) {
+          let nearest: YardEntity | null = null
+          let bestDist = 180
+          for (let j = 0; j < list.length; j++) {
+            if (i === j) continue
+            const b = list[j]
+            if (b.kind !== 'cat' || b.rank !== a.rank) continue
+            const d = Math.hypot(
+              b.body.position.x - a.body.position.x,
+              b.body.position.y - a.body.position.y
+            )
+            if (d < bestDist && d > 2) {
+              bestDist = d
+              nearest = b
+            }
+          }
+          if (nearest) {
+            Matter.Sleeping.set(a.body, false)
+            Matter.Sleeping.set(nearest.body, false)
+            const dx = nearest.body.position.x - a.body.position.x
+            const dy = nearest.body.position.y - a.body.position.y
+            const dir = isFriendly ? 1 : -1
+            const strength = (isFriendly ? 0.002 : 0.0018) * a.body.mass
+            Matter.Body.applyForce(a.body, a.body.position, {
+              x: (dx / bestDist) * strength * dir,
+              y: (dy / bestDist) * strength * dir - (isFriendly ? 0.0005 * a.body.mass : 0),
+            })
+            if (isFriendly && Math.random() < 0.02) {
+              this.spawnParticles(a.body.position.x, a.body.position.y - a.radius * 0.5, 1, '#ff6b9d', 'heart')
+            }
+          }
+        }
+      }
+
+      Matter.Engine.update(this.matterEngine, FIXED_STEP * 1000)
+      this.processMerges()
+
+      // Laika tag (とびだせ昇格): flew off top of screen -> promote!
+      if (this.hasTag('laika')) {
+        for (const a of Array.from(this.entities.values())) {
+          if (a.kind !== 'cat' || a.age <= 0.6 || a.body.position.y >= -45) continue
+          const promoSteps = this.hasTag('ceo') ? 2 : 1
+          const newRank = Math.min(CAT_BREEDS.length - 1, a.rank + promoSteps)
+          const traits = [...a.traits]
+          const promoDims = computeCatDimensions(newRank, traits)
+          const px = Math.max(promoDims.marginX, Math.min(YARD_W - promoDims.marginX, a.body.position.x))
+          Matter.Composite.remove(this.matterEngine.world, a.body)
+          this.entities.delete(a.body.id)
+          this.spawnCat(newRank, px, promoDims.spawnY, traits)
+          this.spawnPopup(px, 50, `🚀 昇格!`, '#ff6b57', 1.2)
+          sfx.merge(1.2)
+        }
+      }
+
+      this.physicsAcc = Math.max(0, this.physicsAcc - FIXED_STEP)
+    }
 
     // Check overflow above DANGER_Y using exact compound bounds
     let overflowing = false

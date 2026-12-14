@@ -32,21 +32,58 @@ def main():
             page.wait_for_function("() => window.__nekopile && window.__nekopile.spritesReady()")
             page.wait_for_timeout(200)
 
-            # Spawn extreme silhouettes & 8x size range across the full spectrum!
+            # Spawn rich Dogpile-style Felidae pile across monotonic sizes & silhouettes!
             page.evaluate("""() => {
                 const g = window.__nekopile;
-                g.spawn(0, 48, 360, []);   // A: tiny pebble kitten (30px)
-                g.spawn(1, 95, 310, []);   // 2: ultra-long noodle baguette bar
-                g.spawn(3, 185, 340, []);  // 4: hollow donut ring
-                g.spawn(4, 295, 310, []);  // 5: tall narrow Sphynx arch
-                g.spawn(5, 130, 225, []);  // 6: flat wide Pallas pancake loaf
-                g.spawn(6, 62, 165, []);   // 7: skyscraper L-shape Serval
-                g.spawn(9, 250, 175, []);  // 10: 5-point X-starfish Snow Leopard
-                g.spawn(11, 185, 95, []);  // Q: towering sunburst Lion
-                g.step(1/60, 140);
+                g.spawn(0, 44, 370, []);   // A: tiny nugget pebble
+                g.spawn(1, 95, 360, []);   // 2: fluffy cloud
+                g.spawn(2, 148, 355, []);  // 3: tilted bean
+                g.spawn(3, 215, 345, []);  // 4: hollow donut
+                g.spawn(4, 295, 335, []);  // 5: chunky horseshoe arch
+                g.spawn(5, 75, 250, []);   // 6: flat-bottomed dome wedge
+                g.spawn(7, 175, 240, []);  // 8: leaning kidney bean
+                g.spawn(8, 280, 215, []);  // 9: thick sausage log
+                g.spawn(10, 115, 130, []); // J: flat-bottomed mountain block
+                g.spawn(11, 245, 105, []); // Q: giant sunburst Lion
+                g.step(1/60, 240);
             }""")
-            page.wait_for_timeout(200)
+            page.wait_for_timeout(150)
+
+            # Quantitative zero-jitter test: snapshot settled bodies, step 90 frames (1.5s), check delta!
+            jitter = page.evaluate("""() => {
+                const g = window.__nekopile;
+                const before = new Map();
+                for (const ent of g.engine.entities.values()) {
+                    before.set(ent.id, {
+                        x: ent.body.position.x,
+                        y: ent.body.position.y,
+                        a: ent.body.angle,
+                    });
+                }
+                g.step(1/60, 90);
+                let maxPosDelta = 0;
+                let maxAngleDelta = 0;
+                for (const ent of g.engine.entities.values()) {
+                    const prev = before.get(ent.id);
+                    if (!prev) continue;
+                    const pd = Math.hypot(ent.body.position.x - prev.x, ent.body.position.y - prev.y);
+                    const ad = Math.abs(ent.body.angle - prev.a);
+                    if (pd > maxPosDelta) maxPosDelta = pd;
+                    if (ad > maxAngleDelta) maxAngleDelta = ad;
+                }
+                return { count: before.size, maxPosDelta, maxAngleDelta };
+            }""")
+            print("Jitter check after settle:", jitter)
+            assert jitter["maxPosDelta"] < 0.35, f"Pile jittering! maxPosDelta={jitter['maxPosDelta']}"
+            assert jitter["maxAngleDelta"] < 0.015, f"Angle jittering! maxAngleDelta={jitter['maxAngleDelta']}"
+
             page.screenshot(path=os.path.join(SHOTS, "pc_sunny.png"))
+
+            # Toggle live Matter.js convex polygon overlay & capture debug screenshot
+            page.evaluate("window.__nekopile.setDebugColliders(true);")
+            page.wait_for_timeout(100)
+            page.screenshot(path=os.path.join(SHOTS, "pc_colliders_debug.png"))
+            page.evaluate("window.__nekopile.setDebugColliders(false);")
 
             # Capture Glossary modal showing all 13 Felidae
             page.click("#btn-glossary")
@@ -55,19 +92,25 @@ def main():
             page.click(".modal-footer button")
             page.wait_for_timeout(150)
 
-            # Wall-clamp sanity check on giant rank 11 Lion near left wall (x = 5)
+            # Isolated wall-clamp & merge checks
+            page.evaluate("window.__nekopile.engine.newRun();")
             clamp_pos = page.evaluate("""() => {
                 const g = window.__nekopile;
                 g.spawn(11, 5, 110, []);
                 g.step(1/60, 30);
                 const ents = Array.from(g.engine.entities.values());
                 const last = ents[ents.length - 1];
-                return { x: last.body.position.x, y: last.body.position.y };
+                return {
+                    x: last.body.position.x,
+                    y: last.body.position.y,
+                    minX: last.body.bounds.min.x,
+                    maxX: last.body.bounds.max.x,
+                };
             }""")
             print("Wall-clamp test pos:", clamp_pos)
-            assert 0 < clamp_pos["x"] < 360 and 0 < clamp_pos["y"] < 440, f"Invalid clamped pos: {clamp_pos}"
+            assert clamp_pos["minX"] >= 0 and clamp_pos["maxX"] <= 360, f"Clipped wall bounds: {clamp_pos}"
 
-            # Test merge
+            # Test merge on settled twins
             before = page.evaluate("window.__nekopile.state()")
             page.evaluate("""() => {
                 const g = window.__nekopile;
@@ -97,11 +140,11 @@ def main():
                 const g = window.__nekopile;
                 g.setPalette('sunny');
                 g.spawn(0, 52, 360, ['friendly']); // Tiny pebble kitten
-                g.spawn(1, 145, 340, []);          // Ultra-long noodle bar
-                g.spawn(2, 275, 340, []);          // Sharp onigiri triangle
-                g.spawn(3, 180, 230, []);          // Hollow donut
-                g.spawn(4, 92, 220, []);           // Tall narrow Sphynx arch
-                g.step(1/60, 120);
+                g.spawn(1, 118, 355, []);          // Fluffy cloud
+                g.spawn(2, 195, 345, []);          // Tilted bean
+                g.spawn(3, 285, 335, []);          // Hollow donut
+                g.spawn(4, 155, 220, []);          // Chunky horseshoe arch
+                g.step(1/60, 180);
             }""")
             mpage.wait_for_timeout(200)
             mpage.screenshot(path=os.path.join(SHOTS, "mobile_sunny.png"))

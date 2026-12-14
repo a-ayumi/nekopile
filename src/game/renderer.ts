@@ -54,7 +54,7 @@ export function drawCatPortrait(
     const pad = 4
     const availW = w - pad * 2
     const availH = h - pad * 2
-    const sizeHint = rank === 0 ? 0.72 : rank === 2 ? 0.86 : 1.0
+    const sizeHint = rank === 0 ? 0.72 : rank === 1 ? 0.8 : rank === 2 ? 0.88 : 1.0
     const sc = Math.min(availW / img.naturalWidth, availH / img.naturalHeight) * sizeHint
     const dw = img.naturalWidth * sc
     const dh = img.naturalHeight * sc
@@ -195,6 +195,29 @@ export class YardRenderer {
     // Yard entities
     for (const ent of engine.entities.values()) {
       this.renderEntity(ctx, ent, palette, engine.time)
+    }
+
+    // Live Matter.js polygon collider debug overlay
+    if (engine.debugColliders) {
+      ctx.save()
+      ctx.strokeStyle = '#00f5d4'
+      ctx.fillStyle = 'rgba(0, 245, 212, 0.16)'
+      ctx.lineWidth = 1.5
+      for (const ent of engine.entities.values()) {
+        const parts = ent.body.parts.length > 1 ? ent.body.parts.slice(1) : [ent.body]
+        for (const p of parts) {
+          if (p.vertices.length < 3) continue
+          ctx.beginPath()
+          ctx.moveTo(p.vertices[0].x, p.vertices[0].y)
+          for (let i = 1; i < p.vertices.length; i++) {
+            ctx.lineTo(p.vertices[i].x, p.vertices[i].y)
+          }
+          ctx.closePath()
+          ctx.fill()
+          ctx.stroke()
+        }
+      }
+      ctx.restore()
     }
 
     // Particles
